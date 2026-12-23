@@ -41,7 +41,7 @@ usersRouter.patch('/:id', h(async (req, res) => {
     throw new HttpError(400, 'Vous ne pouvez pas désactiver votre propre compte admin');
   }
   const update = { ...body, ...(pw ? { passwordHash: await bcrypt.hash(pw, 12) } : {}) };
-  const user = await User.findByIdAndUpdate(req.params.id, update, { new: true });
+  const user = await User.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after' });
   if (!user) throw new HttpError(404, 'Compte introuvable');
   if (pw || body.active === false || body.role) {
     await Session.deleteMany({ user: user._id });

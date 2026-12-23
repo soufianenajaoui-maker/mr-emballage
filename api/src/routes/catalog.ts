@@ -59,7 +59,7 @@ productsRouter.patch('/variants/:id', h(async (req, res) => {
   }).partial().strict().parse(req.body);
   const before = await Variant.findById(req.params.id).lean();
   if (!before) throw new HttpError(404, 'Variante introuvable');
-  const after = await Variant.findByIdAndUpdate(req.params.id, body, { new: true });
+  const after = await Variant.findByIdAndUpdate(req.params.id, body, { returnDocument: 'after' });
   await audit(req.user._id, 'variant.update', req.params.id, {
     sku: before.sku, before: { cost: before.cost, tiers: before.tiers }, after: body,
   });

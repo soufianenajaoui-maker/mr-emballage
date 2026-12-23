@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Order, Variant, Counter, User, Settings, type Id } from '../models.js';
+import { Order, Variant, Counter, User, Settings, SOURCES, type Id } from '../models.js';
 import { unitPriceFor, orderTotal } from '../domain/pricing.js';
 import { normalizePhone } from '../domain/phone.js';
 import { allowedTargets, stockEffect, CONFIRMATION, DEAD, type Role, type Status } from '../domain/orderStatus.js';
@@ -9,12 +9,12 @@ import { notify } from './realtime.js';
 
 export interface ItemInput { variantId?: string; sku?: string; qty: number; unitPrice?: number }
 export interface OrderInput {
-  source: string;
+  source: (typeof SOURCES)[number];
   customer: { name: string; phone: string; city?: string; address?: string };
   items: ItemInput[];
   shippingFee?: number;
   discount?: number;
-  paymentMethod?: string;
+  paymentMethod?: 'cod' | 'virement';
   note?: string;
 }
 
@@ -72,7 +72,7 @@ export async function createOrder(input: OrderInput, by: Id) {
     ? undefined
     : await pickAgent(input.source, items.map((i) => i.product));
 
-  const counter = await Counter.findByIdAndUpdate('order', { $inc: { seq: 1 } }, { upsert: true, new: true });
+  const counter = await Counter.findByIdAndUpdate('order', { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' });
   const now = new Date();
   const order = await Order.create({
     number: `CMD-${String(counter!.seq).padStart(6, '0')}`,

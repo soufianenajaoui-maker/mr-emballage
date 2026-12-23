@@ -44,7 +44,7 @@ export async function manualMovement(
   const filter = type === 'INVENTORY'
     ? { _id: variantId, onHand: current.onHand }
     : { _id: variantId, onHand: { $gte: -delta } };
-  const updated = await Variant.findOneAndUpdate(filter, { $inc: { onHand: delta } }, { new: true });
+  const updated = await Variant.findOneAndUpdate(filter, { $inc: { onHand: delta } }, { returnDocument: 'after' });
   if (!updated) throw new HttpError(409, type === 'INVENTORY' ? 'Le stock a changé, recommencez' : 'Stock insuffisant');
   await StockMovement.create({ variant: variantId, type, qty: delta, reason, by });
   await checkLowStock([variantId]);
