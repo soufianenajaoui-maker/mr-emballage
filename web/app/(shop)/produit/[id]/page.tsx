@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation';
 import { AddToCart } from '@/components/AddToCart';
 import { shopFetch, type ShopProduct } from '@/lib/shop';
 
-export default async function ProductPage({ params }: { params: { id: string } }) {
-  const product = await shopFetch<ShopProduct>(`/products/${encodeURIComponent(params.id)}`);
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const product = await shopFetch<ShopProduct>(`/products/${encodeURIComponent((await params).id)}`);
   if (!product) notFound();
   return (
     <>

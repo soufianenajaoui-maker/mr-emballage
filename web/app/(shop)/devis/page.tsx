@@ -1,10 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Error, Field, useAction } from '@/components/ui';
 import { api } from '@/lib/api';
 import { CATEGORIES } from '@/lib/labels';
 
-export default function Quote({ searchParams }: { searchParams: { produit?: string } }) {
+export default function Quote({ searchParams }: { searchParams: Promise<{ produit?: string }> }) {
+  const { produit = '' } = use(searchParams);
   const [number, setNumber] = useState('');
   const { busy, error, run } = useAction();
   if (number) {
@@ -29,7 +30,7 @@ export default function Quote({ searchParams }: { searchParams: { produit?: stri
       <h1 className="text-xl font-bold">Emballage personnalisé avec votre logo</h1>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Type d'emballage">
-          <input className="input" name="productType" required list="types" defaultValue={searchParams.produit ?? ''} />
+          <input className="input" name="productType" required list="types" defaultValue={produit} />
           <datalist id="types">{CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
         </Field>
         {input('quantity', 'Quantité', { type: 'number', min: 1, required: true })}

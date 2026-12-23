@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { dh } from '@/lib/labels';
 import { shopFetch, type ShopProduct } from '@/lib/shop';
 
-export default async function Catalogue({ searchParams }: { searchParams: { categorie?: string; q?: string } }) {
+export default async function Catalogue({ searchParams }: { searchParams: Promise<{ categorie?: string; q?: string }> }) {
   const products = await shopFetch<ShopProduct[]>('/products');
-  const { categorie, q = '' } = searchParams;
+  const { categorie, q = '' } = await searchParams;
   const categories = [...new Set(products?.map((p) => p.category))];
   const list = products?.filter((p) =>
     (!categorie || p.category === categorie) && p.name.toLowerCase().includes(q.toLowerCase()));

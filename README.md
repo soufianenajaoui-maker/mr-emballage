@@ -1,6 +1,6 @@
 # MR Emballage — الموقع ونظام التسيير (المرحلة 1 و 2)
 
-`api/` : Express + MongoDB + Socket.io (Render) · `web/` : Next.js 14 PWA (Vercel)
+`api/` : Express + MongoDB + Socket.io (Render) · `web/` : Next.js 16 PWA (Vercel)
 
 ## شنو كاين فالمرحلة 1
 - حسابات وأدوار (Admin, Confirmation, Livreur, Production)، تفعيل/إيقاف، آخر دخول.
@@ -16,7 +16,7 @@
 - جرب رفع لوغو كبير (قريب من 10 Mo) بعد النشر، حيت كيدوز عبر Vercel.
 - مازال خاص: صفحات الشروط (CGV) وسياسة الخصوصية.
 
-## التجربة فالحاسوب (Node 20.6+)
+## التجربة فالحاسوب (Node 20.9+)
 MongoDB خاصو يكون replica set (Atlas مزيان).
 
     cd api && cp .env.example .env   # عمر القيم
