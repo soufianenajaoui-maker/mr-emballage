@@ -1,0 +1,7 @@
+{
+  "name": "mr-emballage",
+  "private": true,
+  "scripts": {
+    "demo": "npm --prefix api install && npm --prefix web install && npm --prefix api run demo"
+  }
+}
