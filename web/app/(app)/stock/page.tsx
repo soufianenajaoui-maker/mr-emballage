@@ -24,20 +24,20 @@ export default function Stock() {
         <h1 className="flex-1 text-xl font-bold">Stock</h1>
         <Link href="/stock/new" className="btn">+ Produit</Link>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:max-w-xl">
         <div className="card"><p className="text-sm text-stone-500">Valeur du stock</p><p className="text-lg font-bold">{summary ? dh(summary.value) : '…'}</p></div>
         <button className={`card text-left ${onlyLow ? 'ring-2 ring-rose-500' : ''}`} onClick={() => setOnlyLow(!onlyLow)}>
           <p className="text-sm text-stone-500">Stock bas</p><p className="text-lg font-bold text-rose-600">{summary?.low ?? '…'}</p>
         </button>
       </div>
-      <input className="input" type="search" placeholder="Produit ou SKU…" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <input className="input lg:max-w-md" type="search" placeholder="Produit ou SKU…" value={search} onChange={(e) => setSearch(e.target.value)} />
       <Error text={error} />
       {list?.length === 0 && <p className="py-10 text-center text-stone-500">Aucun article.</p>}
       {list?.map((v) => (
         <div key={v._id} className="card space-y-3">
-          <button className="w-full space-y-1 text-left" onClick={() => setOpen(open === v._id ? '' : v._id)}>
+          <button className="w-full space-y-1 text-left lg:flex lg:items-center lg:justify-between lg:space-y-0" onClick={() => setOpen(open === v._id ? '' : v._id)}>
             <p className="font-semibold">{variantLabel(v)}</p>
-            <p className="flex justify-between text-sm text-stone-600">
+            <p className="flex justify-between text-sm text-stone-600 lg:gap-8">
               <span>{v.sku}</span>
               <span>En stock {v.onHand} · réservé {v.reserved} · <b className={v.available <= v.minStock ? 'text-rose-600' : 'text-emerald-700'}>dispo {v.available}</b></span>
             </p>
@@ -59,7 +59,7 @@ function Panel({ v, onDone }: { v: any; onDone: () => void }) {
   const { busy, error, run } = useAction();
   const done = () => { reload(); onDone(); };
   return (
-    <div className="space-y-4 border-t pt-3">
+    <div className="space-y-4 border-t pt-3 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6 lg:space-y-0">
       <form className="space-y-2" onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
@@ -76,7 +76,7 @@ function Panel({ v, onDone }: { v: any; onDone: () => void }) {
         <input className="input" placeholder={move.type === 'IN' ? 'Référence (facultatif)' : 'Motif (obligatoire)'} required={move.type !== 'IN'} value={move.reason} onChange={(e) => setMove({ ...move, reason: e.target.value })} />
         <button className="btn w-full" disabled={busy}>Valider le mouvement</button>
       </form>
-      <details>
+      <details open={typeof window !== 'undefined' && window.innerWidth >= 1024}>
         <summary className="cursor-pointer text-sm font-semibold text-brand">Prix, coût et seuil</summary>
         <form className="mt-2 space-y-2" onSubmit={(e) => {
           e.preventDefault();

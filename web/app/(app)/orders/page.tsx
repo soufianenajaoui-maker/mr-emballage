@@ -21,6 +21,7 @@ export default function Orders() {
   const action = useAction();
   const tabs = admin ? Object.keys(STATUS) : AGENT_TABS;
 
+  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const assign = (agentId: string) => action.run(async () => {
     await api('/orders/assign', { orderIds: selected, agentId });
     setSelected([]);
@@ -34,9 +35,9 @@ export default function Orders() {
         {admin && <Link href="/orders/import" className="btn-light">Importer</Link>}
         {admin && <Link href="/orders/new" className="btn">+ Nouvelle</Link>}
       </div>
-      <input className="input" type="search" placeholder="Nom, téléphone, ville, numéro…" value={search}
+      <input className="input lg:max-w-md" type="search" placeholder="Nom, téléphone, ville, numéro…" value={search}
         onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         {['', ...tabs].map((s) => (
           <button key={s} onClick={() => { setStatus(s); setPage(1); }}
             className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ${status === s ? 'bg-brand text-white' : 'bg-white'}`}>
@@ -53,10 +54,10 @@ export default function Orders() {
       )}
       {data?.orders.length === 0 && <p className="py-10 text-center text-stone-500">Aucune commande.</p>}
       {data?.orders.map((o: any) => (
-        <div key={o._id} className="card flex gap-3">
+        <div key={o._id} className="card flex gap-3 lg:hidden">
           {admin && (
             <input type="checkbox" className="mt-1 h-5 w-5 accent-[#0f5132]" aria-label={`Sélectionner ${o.number}`} checked={selected.includes(o._id)}
-              onChange={() => setSelected((s) => (s.includes(o._id) ? s.filter((x) => x !== o._id) : [...s, o._id]))} />
+              onChange={() => toggle(o._id)} />
           )}
           <Link href={`/orders/${o._id}`} className="min-w-0 flex-1 space-y-1">
             <div className="flex justify-between gap-2">
@@ -74,6 +75,40 @@ export default function Orders() {
           </Link>
         </div>
       ))}
+      {data?.orders.length > 0 && (
+        <div className="hidden overflow-x-auto rounded-2xl bg-white shadow-sm lg:block">
+          <table className="w-full text-sm">
+            <thead className="border-b text-left text-stone-500">
+              <tr>
+                {admin && <th className="w-10 p-3"><input type="checkbox" className="h-4 w-4 accent-[#0f5132]" aria-label="Tout sélectionner"
+                  checked={data.orders.every((o: any) => selected.includes(o._id))}
+                  onChange={(e) => setSelected(e.target.checked ? data.orders.map((o: any) => o._id) : [])} /></th>}
+                {['Commande', 'Client', 'Téléphone', 'Ville', 'Articles', 'Total', 'Statut', ...(admin ? ['Agent'] : [])].map((t) => <th key={t} className="p-3 font-medium">{t}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {data.orders.map((o: any) => (
+                <tr key={o._id} className="border-b last:border-0 hover:bg-stone-50">
+                  {admin && <td className="p-3"><input type="checkbox" className="h-4 w-4 accent-[#0f5132]" aria-label={`Sélectionner ${o.number}`}
+                    checked={selected.includes(o._id)} onChange={() => toggle(o._id)} /></td>}
+                  <td className="whitespace-nowrap p-3"><Link href={`/orders/${o._id}`} className="font-semibold text-brand underline">{o.number}</Link><br /><span className="text-xs text-stone-500">{when(o.createdAt)}</span></td>
+                  <td className="p-3">
+                    <Link href={`/orders/${o._id}`} className="font-medium">{o.customer.name}</Link>
+                    {o.duplicateOf && <p className="text-xs font-semibold text-rose-600">Doublon possible</p>}
+                    {o.callbackAt && <p className="text-xs font-semibold text-orange-600">Rappel {when(o.callbackAt)}</p>}
+                  </td>
+                  <td className="whitespace-nowrap p-3">{o.customer.phone}</td>
+                  <td className="p-3">{o.customer.city || '—'}</td>
+                  <td className="max-w-xs truncate p-3" title={o.items.map((i: any) => `${i.qty} × ${i.label}`).join(', ')}>{o.items.map((i: any) => `${i.qty} × ${i.label}`).join(', ')}</td>
+                  <td className="whitespace-nowrap p-3 font-semibold">{dh(o.total)}</td>
+                  <td className="p-3"><Badge status={o.status} attempts={o.attempts} /></td>
+                  {admin && <td className="p-3">{o.assignedTo?.name ?? 'Non affectée'}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {data && data.pages > 1 && (
         <div className="flex items-center justify-between">
           <button className="btn-light" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</button>

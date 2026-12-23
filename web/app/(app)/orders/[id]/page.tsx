@@ -48,6 +48,8 @@ export default function OrderPage() {
         </Link>
       )}
 
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-4">
+      <div className="space-y-3">
       {edit ? (
         <form className="card space-y-3" onSubmit={(e) => {
           e.preventDefault();
@@ -97,6 +99,8 @@ export default function OrderPage() {
         </div>
       </div>
 
+      </div>
+      <div className="space-y-3">
       <Error text={error} />
       {o.actions.length > 0 && (
         <div className="card space-y-3">
@@ -152,6 +156,8 @@ export default function OrderPage() {
         {o.history.map((x: any, i: number) => (
           <p key={i} className="text-sm text-stone-600">{when(x.at)} · <b>{STATUS[x.status].label}</b> · {x.by?.name}{x.note ? ` — ${x.note}` : ''}</p>
         ))}
+      </div>
+      </div>
       </div>
     </>
   );

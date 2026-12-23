@@ -19,7 +19,7 @@ export default function NewProduct() {
   const [variants, setVariants] = useState([empty]);
   const { busy, error, run } = useAction();
   return (
-    <form className="space-y-3" onSubmit={(e) => {
+    <form className="space-y-3 lg:max-w-3xl" onSubmit={(e) => {
       e.preventDefault();
       run(async () => {
         await api('/products', {
@@ -37,9 +37,9 @@ export default function NewProduct() {
         </Field>
       </div>
       {variants.map((v, i) => (
-        <div key={i} className="card grid grid-cols-2 gap-2">
+        <div key={i} className="card grid grid-cols-2 gap-2 lg:grid-cols-3">
           {(Object.keys(empty) as (keyof typeof empty)[]).map((k) => (
-            <div key={k} className={k === 'tiers' ? 'col-span-2' : ''}>
+            <div key={k} className={k === 'tiers' ? 'col-span-2 lg:col-span-3' : ''}>
               <Field label={LABELS[k]}>
                 <input className="input" required={k === 'sku' || k === 'tiers'} value={v[k]}
                   onChange={(e) => setVariants(variants.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />

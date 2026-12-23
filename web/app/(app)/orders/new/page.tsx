@@ -22,7 +22,7 @@ export default function NewOrder() {
   }, 0) + Number(f.shippingFee) - Number(f.discount);
 
   return (
-    <form className="space-y-3" onSubmit={(e) => {
+    <form className="space-y-3 lg:max-w-3xl" onSubmit={(e) => {
       e.preventDefault();
       run(async () => {
         const o = await api('/orders', {

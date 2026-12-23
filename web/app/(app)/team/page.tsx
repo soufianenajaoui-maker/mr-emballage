@@ -31,7 +31,7 @@ export default function Team() {
       )}
       <Error text={error || action.error} />
       {form && (
-        <form className="card space-y-3" onSubmit={(e) => {
+        <form className="card space-y-3 lg:max-w-2xl" onSubmit={(e) => {
           e.preventDefault();
           action.run(async () => {
             const { _id, password, name, phone, role, active, allowedSources, allowedProducts } = form;
@@ -70,6 +70,7 @@ export default function Team() {
           </div>
         </form>
       )}
+      <div className="grid gap-3 lg:grid-cols-3">
       {users?.map((u) => (
         <button key={u._id} className="card w-full text-left" onClick={() => { setForm({ ...blank, ...u, password: '' }); window.scrollTo(0, 0); }}>
           <p className="flex justify-between"><b>{u.name}</b><span className={u.active ? 'text-sm text-emerald-700' : 'text-sm text-rose-600'}>{u.active ? 'Actif' : 'Désactivé'}</span></p>
@@ -77,6 +78,7 @@ export default function Team() {
           <p className="text-xs text-stone-400">Dernière connexion : {u.lastLoginAt ? when(u.lastLoginAt) : 'jamais'}</p>
         </button>
       ))}
+      </div>
     </>
   );
 }

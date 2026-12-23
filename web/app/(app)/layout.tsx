@@ -37,13 +37,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     ['/more', 'Plus'],
   ];
   return (
-    <div className="mx-auto max-w-2xl pb-24">
+    <div className="pb-24 lg:pb-8 lg:pl-56">
       {toast && <div role="status" className="fixed inset-x-4 top-4 z-20 mx-auto max-w-md rounded-xl bg-stone-900 p-3 text-center text-white shadow-lg">{toast}</div>}
-      <main className="space-y-3 p-3">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t bg-white pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto flex max-w-2xl">
+      <main className="mx-auto max-w-2xl space-y-3 p-3 lg:max-w-6xl lg:space-y-4 lg:p-8">{children}</main>
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t bg-white pb-[env(safe-area-inset-bottom)] lg:right-auto lg:top-0 lg:w-56 lg:border-r lg:border-t-0">
+        <p className="hidden p-5 text-lg font-bold text-brand lg:block">MR Emballage</p>
+        <div className="mx-auto flex max-w-2xl lg:flex-col lg:gap-1 lg:px-3">
           {nav.map(([href, label]) => (
-            <Link key={href} href={href} className={`flex-1 py-4 text-center text-sm font-semibold ${path.startsWith(href) ? 'text-brand' : 'text-stone-400'}`}>{label}</Link>
+            <Link key={href} href={href} className={`flex-1 py-4 text-center text-sm font-semibold lg:flex-none lg:rounded-xl lg:px-3 lg:py-2.5 lg:text-left ${path.startsWith(href) ? 'text-brand lg:bg-brand-soft' : 'text-stone-400 lg:text-stone-600 lg:hover:bg-stone-100'}`}>{label}</Link>
           ))}
         </div>
       </nav>
