@@ -23,6 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const show = (text: string) => { setToast(text); setTimeout(() => setToast(''), 5000); };
     socket.on('order:new', (o) => { show(`Nouvelle commande ${o.number}`); changed(); });
     socket.on('order:updated', changed);
+    socket.on('quote:new', (q) => { show(`Nouvelle demande de devis ${q.number}`); changed(); });
     socket.on('stock:low', (v) => show(`Stock bas : ${v.sku}`));
     // An expired access token is rejected once; refresh and retry.
     socket.on('connect_error', () => setTimeout(() => refresh().then((u) => u && socket.connect()).catch(() => {}), 5000));
@@ -33,7 +34,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const nav = [
     ...(['admin', 'agent'].includes(user.role) ? [['/orders', 'Commandes']] : []),
-    ...(user.role === 'admin' ? [['/stock', 'Stock'], ['/team', 'Équipe']] : []),
+    ...(user.role === 'admin' ? [['/stock', 'Stock'], ['/quotes', 'Devis'], ['/team', 'Équipe']] : []),
     ['/more', 'Plus'],
   ];
   return (

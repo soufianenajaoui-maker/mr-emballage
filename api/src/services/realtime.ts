@@ -23,7 +23,7 @@ export function initRealtime(server: HttpServer) {
 }
 
 /** Payloads carry ids only; clients re-fetch through the API, which enforces permissions. */
-export function notify(event: 'order:new' | 'order:updated' | 'stock:low', payload: object, userIds: unknown[] = []) {
+export function notify(event: 'order:new' | 'order:updated' | 'stock:low' | 'quote:new', payload: object, userIds: unknown[] = []) {
   io?.to(['admin', ...userIds.filter(Boolean).map((u) => `user:${u}`)]).emit(event, payload);
 }
 

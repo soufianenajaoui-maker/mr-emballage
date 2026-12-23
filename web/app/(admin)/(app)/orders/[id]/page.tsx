@@ -141,7 +141,7 @@ export default function OrderPage() {
 
       <div className="card space-y-2">
         <h2 className="font-semibold">Notes</h2>
-        {o.notes.map((n: any, i: number) => <p key={i} className="text-sm">{n.text} <span className="text-stone-400">— {n.by?.name}, {when(n.at)}</span></p>)}
+        {o.notes.map((n: any, i: number) => <p key={i} className="text-sm">{n.text} <span className="text-stone-400">— {n.by?.name ?? 'Client (site)'}, {when(n.at)}</span></p>)}
         <form className="flex gap-2" onSubmit={(e) => {
           e.preventDefault();
           run(async () => { await api(`/orders/${id}/notes`, { text: note }); setNote(''); await reload(); });
@@ -154,7 +154,7 @@ export default function OrderPage() {
       <div className="card space-y-1">
         <h2 className="font-semibold">Historique</h2>
         {o.history.map((x: any, i: number) => (
-          <p key={i} className="text-sm text-stone-600">{when(x.at)} · <b>{STATUS[x.status].label}</b> · {x.by?.name}{x.note ? ` — ${x.note}` : ''}</p>
+          <p key={i} className="text-sm text-stone-600">{when(x.at)} · <b>{STATUS[x.status].label}</b> · {x.by?.name ?? 'Client (site)'}{x.note ? ` — ${x.note}` : ''}</p>
         ))}
       </div>
       </div>

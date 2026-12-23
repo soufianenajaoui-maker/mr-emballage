@@ -54,10 +54,13 @@ usersRouter.patch('/:id', h(async (req, res) => {
 export const settingsRouter = Router();
 settingsRouter.use(auth('admin'));
 settingsRouter.get('/', h(async (_req, res) => {
-  res.json({ autoAssign: (await Settings.findById('main'))?.autoAssign ?? true });
+  const s = await Settings.findById('main');
+  res.json({ autoAssign: s?.autoAssign ?? true, feeCasa: s?.feeCasa ?? null, feeOther: s?.feeOther ?? null, whatsapp: s?.whatsapp ?? '' });
 }));
 settingsRouter.put('/', h(async (req, res) => {
-  const body = z.object({ autoAssign: z.boolean() }).parse(req.body);
+  const fee = z.number().min(0).nullable();
+  const body = z.object({ autoAssign: z.boolean(), feeCasa: fee, feeOther: fee, whatsapp: z.string().trim().max(20) })
+    .partial().strict().parse(req.body);
   await Settings.updateOne({ _id: 'main' }, body, { upsert: true });
   await audit(req.user._id, 'settings.update', 'main', body);
   res.json(body);

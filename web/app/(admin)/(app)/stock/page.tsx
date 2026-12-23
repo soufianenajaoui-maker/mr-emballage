@@ -22,6 +22,7 @@ export default function Stock() {
     <>
       <div className="flex items-center gap-2">
         <h1 className="flex-1 text-xl font-bold">Stock</h1>
+        <Link href="/stock/catalogue" className="btn-light">Fiches du site</Link>
         <Link href="/stock/new" className="btn">+ Produit</Link>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:max-w-xl">

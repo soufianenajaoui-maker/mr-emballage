@@ -29,6 +29,8 @@ export const Product = model('Product', new Schema({
   name: { type: String, required: true, trim: true },
   category: { type: String, required: true, trim: true },
   active: { type: Boolean, default: true },
+  description: { type: String, default: '' },
+  image: Schema.Types.ObjectId,
 }, { timestamps: true }));
 
 export const Variant = model('Variant', new Schema({
@@ -91,7 +93,23 @@ orderSchema.index({ createdAt: -1 });
 export const Order = model('Order', orderSchema);
 
 export const Counter = model('Counter', new Schema({ _id: String, seq: Number }));
-export const Settings = model('Settings', new Schema({ _id: String, autoAssign: { type: Boolean, default: true } }));
+export const Settings = model('Settings', new Schema({
+  _id: String,
+  autoAssign: { type: Boolean, default: true },
+  feeCasa: Number, // delivery fees of the online shop; unset = confirmed by phone
+  feeOther: Number,
+  whatsapp: String,
+}));
+
+export const QUOTE_STATUSES = ['NOUVEAU', 'TRAITE', 'PERDU'] as const;
+export const Quote = model('Quote', new Schema({
+  number: { type: String, required: true, unique: true },
+  name: String, phone: String, company: String, city: String,
+  productType: String, size: String, material: String, color: String,
+  printColors: Number, quantity: Number, details: String,
+  logo: { id: Schema.Types.ObjectId, name: String },
+  status: { type: String, enum: QUOTE_STATUSES, default: 'NOUVEAU' },
+}, { timestamps: true }));
 export const AuditLog = model('AuditLog', new Schema({
   by: id('User'), action: String, target: String, details: Schema.Types.Mixed,
 }, { timestamps: true }));

@@ -1,10 +1,14 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 import { Product, Variant, StockMovement, AuditLog } from '../models.js';
 import { auth, h, HttpError } from '../http.js';
 import { money } from '../domain/pricing.js';
 import { audit } from '../services/audit.js';
 import { manualMovement } from '../services/stock.js';
+import { deleteFile, saveFile, sniff } from '../services/files.js';
+
+const image = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
 
 const tiers = z.array(z.object({ qty: z.number().int().min(1), unitPrice: z.number().min(0) })).min(1);
 const variant = z.object({
@@ -44,6 +48,30 @@ productsRouter.post('/', h(async (req, res) => {
   await Variant.insertMany(body.variants.map((v) => ({ ...v, product: product._id })));
   await audit(req.user._id, 'product.create', product.id, { name: body.name });
   res.status(201).json(product);
+}));
+
+// What the online shop shows: name, description and visibility.
+productsRouter.patch('/:id', h(async (req, res) => {
+  const body = z.object({
+    name: z.string().trim().min(2), category: z.string().trim().min(2),
+    description: z.string().trim().max(2000), active: z.boolean(),
+  }).partial().strict().parse(req.body);
+  const product = await Product.findByIdAndUpdate(req.params.id, body, { returnDocument: 'after' });
+  if (!product) throw new HttpError(404, 'Produit introuvable');
+  await audit(req.user._id, 'product.update', product.id, { name: product.name, ...body });
+  res.json(product);
+}));
+
+productsRouter.post('/:id/image', image.single('image'), h(async (req, res) => {
+  const type = req.file && sniff(req.file.buffer);
+  if (!type || !type.startsWith('image/')) throw new HttpError(400, 'Image PNG, JPG ou WebP de 2 Mo maximum');
+  const product = await Product.findById(req.params.id);
+  if (!product) throw new HttpError(404, 'Produit introuvable');
+  const old = product.image;
+  product.image = await saveFile(req.file!.buffer, 'produit', type, 'product');
+  await product.save();
+  if (old) await deleteFile(old);
+  res.json(product);
 }));
 
 productsRouter.post('/:id/variants', h(async (req, res) => {

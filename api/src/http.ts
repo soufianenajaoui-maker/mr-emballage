@@ -37,6 +37,7 @@ export function errorHandler(err: any, _req: Request, res: Response, _next: Next
   if (err instanceof ZodError) {
     return res.status(400).json({ error: err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ') });
   }
+  if (err?.name === 'MulterError') return res.status(400).json({ error: 'Fichier trop volumineux ou invalide' });
   if (err?.code === 11000) return res.status(409).json({ error: 'Cette valeur existe déjà (téléphone ou SKU)' });
   if (err?.name === 'CastError') return res.status(400).json({ error: 'Identifiant invalide' });
   if (err?.name === 'VersionError') return res.status(409).json({ error: 'Modifié entre-temps, rechargez' });

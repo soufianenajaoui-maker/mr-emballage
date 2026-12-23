@@ -57,7 +57,8 @@ export async function pickAgent(source: string, productIds: unknown[]) {
   return agent?._id;
 }
 
-export async function createOrder(input: OrderInput, by: Id) {
+/** `by` is absent for orders placed by a customer on the website. */
+export async function createOrder(input: OrderInput, by?: Id) {
   const phone = normalizePhone(input.customer.phone);
   if (!phone) throw new HttpError(400, 'Numéro de téléphone invalide');
   const items = await buildItems(input.items);
