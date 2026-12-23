@@ -1,0 +1,26 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { config } from './config.js';
+import { errorHandler } from './http.js';
+import { authRouter } from './routes/auth.js';
+import { usersRouter, settingsRouter } from './routes/users.js';
+import { productsRouter, stockRouter, auditRouter } from './routes/catalog.js';
+import { ordersRouter } from './routes/orders.js';
+
+export function createApp() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(helmet(), cors({ origin: config.webOrigin, credentials: true }), express.json({ limit: '200kb' }), cookieParser());
+  app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
+  app.use('/api/auth', authRouter);
+  app.use('/api/users', usersRouter);
+  app.use('/api/settings', settingsRouter);
+  app.use('/api/products', productsRouter);
+  app.use('/api/stock', stockRouter);
+  app.use('/api/audit', auditRouter);
+  app.use('/api/orders', ordersRouter);
+  app.use(errorHandler);
+  return app;
+}

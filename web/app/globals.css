@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-stone-100 text-stone-900 antialiased; }
+@layer components {
+  .input { @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand; }
+  .btn { @apply inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 font-semibold text-white active:opacity-80 disabled:opacity-50; }
+  .btn-light { @apply inline-flex items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 font-medium active:bg-stone-100 disabled:opacity-50; }
+  .card { @apply rounded-2xl bg-white p-4 shadow-sm; }
+}
