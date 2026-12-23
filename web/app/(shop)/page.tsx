@@ -15,7 +15,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
     <>
       {!categorie && !q && <Hero />}
       {categories.length > 0 && (
-        <div className="flex gap-4 overflow-x-auto py-2 lg:justify-center lg:gap-10">
+        <div className="flex gap-4 overflow-x-auto py-2 lg:flex-wrap lg:justify-center lg:gap-6 lg:overflow-visible">
           {categories.map((c) => {
             const mine = products!.filter((p) => p.category === c);
             const image = mine.find((p) => p.images[0])?.images[0];
