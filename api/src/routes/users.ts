@@ -5,6 +5,8 @@ import { User, Session, Settings, Order, ROLES, SOURCES } from '../models.js';
 import { auth, h, HttpError } from '../http.js';
 import { normalizePhone } from '../domain/phone.js';
 import { audit } from '../services/audit.js';
+import { distributeUnassigned } from '../services/orders.js';
+import { CONFIRMATION } from '../domain/orderStatus.js';
 import { disconnectUser } from '../services/realtime.js';
 
 export const usersRouter = Router();
@@ -63,6 +65,11 @@ usersRouter.patch('/:id', h(async (req, res) => {
   };
   const user = await User.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after' });
   if (!user) throw new HttpError(404, 'Compte introuvable');
+  // Calls still pending for someone who no longer confirms go to the other agents.
+  if (user.role !== 'agent' || !user.active) {
+    await Order.updateMany({ assignedTo: user._id, status: { $in: CONFIRMATION } }, { $unset: { assignedTo: 1 }, $inc: { __v: 1 } });
+    await distributeUnassigned();
+  }
   if (pw || body.active === false || body.role) {
     await Session.deleteMany({ user: user._id });
     disconnectUser(user.id);

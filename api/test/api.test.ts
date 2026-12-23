@@ -168,4 +168,25 @@ describe('orders', () => {
     expect(res.body.created).toBe(1);
     expect(res.body.errors.map((e: any) => e.row)).toEqual([3, 4]);
   });
+
+  it('serves the agent one order at a time, then the next', async () => {
+    await User.updateOne({ phone: '0600000003' }, { active: false });
+    const a = (await newOrder('0611111111')).body;
+    const b = (await newOrder('0622222222')).body;
+    const first = (await as(agent1).get('/api/orders/queue')).body;
+    expect([first.order._id, first.due]).toEqual([a._id, 2]);
+    expect(first.order.items[0].unitCost).toBeUndefined();
+    expect((await as(agent1).get(`/api/orders/queue?skip=${a._id}`)).body.order._id).toBe(b._id);
+    await setStatus(agent1, a._id, 'PAS_DE_REPONSE').expect(200);
+    const after = (await as(agent1).get('/api/orders/queue')).body;
+    expect([after.order._id, after.due, after.waiting]).toEqual([b._id, 1, 1]);
+  });
+
+  it('hands pending calls to another agent when one is disabled', async () => {
+    const o = (await newOrder('0611111111')).body;
+    await as(admin).patch(`/api/users/${o.assignedTo}`).send({ active: false }).expect(200);
+    const moved = (await Order.findById(o._id))!;
+    expect(String(moved.assignedTo)).not.toBe(o.assignedTo);
+    expect(moved.assignedTo).toBeTruthy();
+  });
 });

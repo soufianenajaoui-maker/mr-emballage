@@ -7,8 +7,9 @@ import { Order, User, SOURCES } from '../models.js';
 import { auth, h, HttpError, type AuthUser } from '../http.js';
 import { CONFIRMATION, STATUSES, allowedTargets, type Status } from '../domain/orderStatus.js';
 import { orderTotal } from '../domain/pricing.js';
+import { callQueue } from '../domain/queue.js';
 import { normalizePhone } from '../domain/phone.js';
-import { createOrder, changeStatus, buildItems } from '../services/orders.js';
+import { createOrder, changeStatus, buildItems, distributeUnassigned } from '../services/orders.js';
 import { notify } from '../services/realtime.js';
 import { audit } from '../services/audit.js';
 import { saveFile, sendFile, sniff } from '../services/files.js';
@@ -172,6 +173,31 @@ ordersRouter.post('/assign', auth('admin'), h(async (req, res) => {
   await audit(req.user._id, 'order.assign', agent.id, { orderIds });
   notify('order:updated', {}, [agent._id]);
   res.json({ ok: true });
+}));
+
+// The confirmation screen: one order at a time.
+ordersRouter.get('/queue', h(async (req, res) => {
+  const skip = new Set(String(req.query.skip ?? '').split(','));
+  await distributeUnassigned();
+  const open = await Order.find(req.user.role === 'agent' ? scope(req.user) : { status: { $in: CONFIRMATION } })
+    .sort({ createdAt: 1 }).limit(1000);
+  const due = callQueue(open as any[]);
+  const next = due.find((o) => !skip.has(o.id));
+  if (!next) return res.json({ order: null, due: due.length, waiting: open.length - due.length });
+
+  // How this customer behaved before (counts only): useful before confirming a cash-on-delivery order.
+  const past = await Order.aggregate([
+    { $match: { 'customer.phone': next.customer!.phone, _id: { $ne: next._id } } },
+    { $group: { _id: '$status', n: { $sum: 1 } } },
+  ]);
+  const count = (status: string) => past.find((p) => p._id === status)?.n ?? 0;
+  await next.populate([{ path: 'notes.by', select: 'name' }, { path: 'duplicateOf', select: 'number' }]);
+  res.json({
+    order: view(next, req.user),
+    client: { orders: past.reduce((s, p) => s + p.n, 0), delivered: count('LIVRE'), returned: count('RETOURNE') },
+    due: due.length,
+    waiting: open.length - due.length,
+  });
 }));
 
 ordersRouter.get('/:id', h(async (req, res) => {

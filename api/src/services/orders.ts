@@ -57,6 +57,16 @@ export async function pickAgent(source: string, productIds: unknown[]) {
   return agent?._id;
 }
 
+/** Gives orders that have no agent yet (none was available) to the agents, in turn. */
+export async function distributeUnassigned() {
+  if ((await Settings.findById('main'))?.autoAssign === false) return;
+  const waiting = await Order.find({ assignedTo: null, status: { $in: CONFIRMATION } }).sort({ createdAt: 1 }).limit(200);
+  for (const o of waiting) {
+    const agent = await pickAgent(o.source, o.items.map((i) => i.product));
+    if (agent) await Order.updateOne({ _id: o._id, assignedTo: null }, { assignedTo: agent, $inc: { __v: 1 } });
+  }
+}
+
 /** `by` is absent for orders placed by a customer on the website. */
 export async function createOrder(input: OrderInput, by?: Id) {
   const phone = normalizePhone(input.customer.phone);

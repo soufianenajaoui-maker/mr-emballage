@@ -12,7 +12,7 @@ export default function Login() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, run } = useAction();
-  useEffect(() => { if (user) router.replace('/admin/orders'); }, [user, router]);
+  useEffect(() => { if (user) router.replace(user.role === 'agent' ? '/admin/confirmation' : '/admin/orders'); }, [user, router]);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
