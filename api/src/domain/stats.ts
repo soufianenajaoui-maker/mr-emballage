@@ -17,7 +17,7 @@ export const dayKey = (date: Date) => dayFormat.format(date);
 
 const reached = (o: StatOrder, status: string) => o.history.some((x) => x.status === status);
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
-const isCasa = (city = '') => /^(casa|casablanca|dar ?el ?beida|الدار البيضاء)$/i.test(city.trim());
+export const isCasa = (city = '') => /^(casa|casablanca|dar ?el ?beida|الدار البيضاء)$/i.test(city.trim());
 
 /** "rabat ", "RABAT" and "Rabat" are one city; every spelling of Casablanca too. */
 function cityName(city?: string | null) {

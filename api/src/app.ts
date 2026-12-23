@@ -12,6 +12,7 @@ import { ordersRouter } from './routes/orders.js';
 import { shopRouter } from './routes/shop.js';
 import { quotesRouter } from './routes/quotes.js';
 import { dashboardRouter } from './routes/dashboard.js';
+import { deliveriesRouter, courierRouter } from './routes/deliveries.js';
 
 export function createApp() {
   const app = express();
@@ -21,6 +22,8 @@ export function createApp() {
   app.use('/api/shop', shopRouter);
   app.use('/api/quotes', quotesRouter);
   app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/deliveries', deliveriesRouter);
+  app.use('/api/courier', courierRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/settings', settingsRouter);

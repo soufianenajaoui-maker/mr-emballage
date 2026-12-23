@@ -162,6 +162,17 @@ export default function OrderPage() {
               {users?.filter((u) => u.role === 'agent' && u.active).map((u) => <option key={u._id} value={u._id}>{u.name}</option>)}
             </select>
           </Field>
+          {['CONFIRME', 'PREPARE', 'EXPEDIE'].includes(o.status) && (
+            <Field label="Livreur (remettre le colis)">
+              <select className="input" disabled={busy} value={o.courier?._id ?? ''} onChange={(e) => e.target.value && run(async () => {
+                await api('/deliveries/dispatch', { orderIds: [id], courierId: e.target.value }); await reload();
+              })}>
+                <option value="">Aucun</option>
+                {users?.filter((u) => u.role === 'livreur' && (u.active || u._id === o.courier?._id)).map((u) => <option key={u._id} value={u._id}>{u.name}</option>)}
+              </select>
+            </Field>
+          )}
+          {o.courier && !['CONFIRME', 'PREPARE', 'EXPEDIE'].includes(o.status) && <p className="mt-2 text-sm text-stone-600">Livreur : {o.courier.name}</p>}
         </div>
       )}
 

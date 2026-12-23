@@ -14,7 +14,7 @@ export default function Orders() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ source: '', city: '', agent: '', from: '', to: '' });
+  const [filters, setFilters] = useState({ source: '', city: '', agent: '', courier: '', from: '', to: '' });
   const filter = (k: keyof typeof filters, v: string) => { setFilters({ ...filters, [k]: v }); setPage(1); };
   const [selected, setSelected] = useState<string[]>([]);
   const query = new URLSearchParams({ page: String(page), ...(status && { status }), ...(search && { search }), ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) });
@@ -41,7 +41,7 @@ export default function Orders() {
         onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
       <details>
         <summary className="cursor-pointer text-sm font-semibold text-brand">Filtres{Object.values(filters).some(Boolean) && ' (actifs)'}</summary>
-        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-6">
           <Field label="Du"><input type="date" className="input" value={filters.from} onChange={(e) => filter('from', e.target.value)} /></Field>
           <Field label="Au"><input type="date" className="input" value={filters.to} onChange={(e) => filter('to', e.target.value)} /></Field>
           <Field label="Ville"><input className="input" value={filters.city} onChange={(e) => filter('city', e.target.value)} /></Field>
@@ -50,6 +50,9 @@ export default function Orders() {
           </select></Field>
           {admin && <Field label="Agent"><select className="input" value={filters.agent} onChange={(e) => filter('agent', e.target.value)}>
             <option value="">Tous</option>{users?.filter((u) => u.role === 'agent').map((u) => <option key={u._id} value={u._id}>{u.name}</option>)}
+          </select></Field>}
+          {admin && <Field label="Livreur"><select className="input" value={filters.courier} onChange={(e) => filter('courier', e.target.value)}>
+            <option value="">Tous</option>{users?.filter((u) => u.role === 'livreur').map((u) => <option key={u._id} value={u._id}>{u.name}</option>)}
           </select></Field>}
         </div>
       </details>

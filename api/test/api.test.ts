@@ -200,4 +200,41 @@ describe('orders', () => {
     expect(res.body.pipeline.toConfirm).toBe(1);
     await as(admin).get(`/api/dashboard/export?${query}`).expect(200).expect('content-disposition', /xlsx/);
   });
+
+  it('runs a courier round: dispatch, report, cash handover', async () => {
+    await as(admin).post('/api/users').send({ name: 'Livreur', phone: '0600000009', role: 'livreur', password: 'courier-password' }).expect(201);
+    const login = await request(app).post('/api/auth/login').send({ identifier: '0600000009', password: 'courier-password' }).expect(200);
+    const courier = login.body.accessToken as string;
+    const courierId = login.body.user.id as string;
+    await as(courier).get('/api/orders').expect(403);
+    await as(courier).get('/api/deliveries').expect(403);
+    await as(agent1).get('/api/courier').expect(403);
+
+    const a = (await newOrder('0611111111')).body;
+    const b = (await newOrder('0622222222')).body;
+    await as(admin).post('/api/deliveries/dispatch').send({ orderIds: [a._id], courierId }).expect(409); // not confirmed yet
+    await setStatus(admin, a._id, 'CONFIRME').expect(200);
+    await setStatus(admin, b._id, 'CONFIRME').expect(200);
+    await as(admin).post('/api/deliveries/dispatch').send({ orderIds: [a._id, b._id], courierId }).expect(200);
+    expect((await Order.findById(a._id))!.stockState).toBe('out');
+
+    const round = (await as(courier).get('/api/courier')).body;
+    expect(round.today).toHaveLength(2);
+    expect(JSON.stringify(round)).not.toContain('unitCost');
+
+    await as(courier).post(`/api/courier/${a._id}`).send({ result: 'delivered' }).expect(200);
+    await as(courier).post(`/api/courier/${a._id}`).send({ result: 'delivered' }).expect(409);
+    await as(courier).post(`/api/courier/${b._id}`).send({ result: 'postponed', date: '2000-01-01' }).expect(400);
+    await as(courier).post(`/api/courier/${b._id}`).send({ result: 'refused' }).expect(200);
+    const after = (await as(courier).get('/api/courier')).body;
+    expect([after.today.length, after.refused.length, after.delivered.length, after.cash]).toEqual([0, 1, 1, a.total]);
+    await setStatus(admin, b._id, 'RETOURNE').expect(200);
+
+    await as(admin).post('/api/deliveries/settle').send({ courierId, expected: a.total + 1 }).expect(409);
+    await as(admin).post('/api/deliveries/settle').send({ courierId, expected: a.total }).expect(200);
+    await as(admin).post('/api/deliveries/settle').send({ courierId, expected: a.total }).expect(409);
+    expect((await as(courier).get('/api/courier')).body.cash).toBe(0);
+    const stats = (await as(admin).get('/api/users/stats')).body[courierId];
+    expect(stats).toEqual({ delivered: 1, cash: a.total });
+  });
 });

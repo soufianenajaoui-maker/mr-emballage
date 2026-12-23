@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Error, Field, useAction, useData } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ROLE, SOURCE, when } from '@/lib/labels';
+import { ROLE, SOURCE, dh, when } from '@/lib/labels';
 
 const blank = { _id: '', name: '', phone: '', email: '', password: '', role: 'agent', active: true, allowedSources: [] as string[], allowedProducts: [] as string[] };
 
@@ -79,6 +79,9 @@ export default function Team() {
           <p className="text-sm text-stone-600">{u.phone} · {ROLE[u.role]}</p>
           {u.role === 'agent' && stats && (
             <p className="text-sm">Confirmées : <b>{stats[u._id]?.confirmed ?? 0}</b> / {stats[u._id]?.assigned ?? 0} · {stats[u._id]?.rate ?? 0} %</p>
+          )}
+          {u.role === 'livreur' && stats && (
+            <p className="text-sm">Livrées : <b>{stats[u._id]?.delivered ?? 0}</b> · encaissé {dh(stats[u._id]?.cash ?? 0)}</p>
           )}
           <p className="text-xs text-stone-400">Dernière connexion : {u.lastLoginAt ? when(u.lastLoginAt) : 'jamais'}</p>
         </button>

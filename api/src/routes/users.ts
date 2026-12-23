@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { User, Session, Settings, Order, ROLES, SOURCES } from '../models.js';
 import { auth, h, HttpError } from '../http.js';
 import { normalizePhone } from '../domain/phone.js';
+import { money } from '../domain/pricing.js';
 import { audit } from '../services/audit.js';
 import { distributeUnassigned } from '../services/orders.js';
 import { CONFIRMATION } from '../domain/orderStatus.js';
@@ -30,7 +31,7 @@ const fields = {
 
 usersRouter.get('/', h(async (_req, res) => { res.json(await User.find().sort({ active: -1, name: 1 })); }));
 
-// Confirmation performance of each agent.
+// Confirmation performance of each agent, deliveries and cash of each courier.
 usersRouter.get('/stats', h(async (_req, res) => {
   const rows = await Order.aggregate([
     { $match: { assignedTo: { $ne: null } } },
@@ -40,7 +41,14 @@ usersRouter.get('/stats', h(async (_req, res) => {
       confirmed: { $sum: { $cond: [{ $in: ['CONFIRME', '$history.status'] }, 1, 0] } },
     } },
   ]);
-  res.json(Object.fromEntries(rows.map((r) => [r._id, { assigned: r.assigned, confirmed: r.confirmed, rate: Math.round((r.confirmed / r.assigned) * 100) }])));
+  const couriers = await Order.aggregate([
+    { $match: { courier: { $ne: null }, status: 'LIVRE' } },
+    { $group: { _id: '$courier', delivered: { $sum: 1 }, cash: { $sum: '$collected' } } },
+  ]);
+  res.json(Object.fromEntries([
+    ...rows.map((r) => [r._id, { assigned: r.assigned, confirmed: r.confirmed, rate: Math.round((r.confirmed / r.assigned) * 100) }]),
+    ...couriers.map((r) => [r._id, { delivered: r.delivered, cash: money(r.cash) }]),
+  ]));
 }));
 
 usersRouter.post('/', h(async (req, res) => {

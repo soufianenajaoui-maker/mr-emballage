@@ -103,6 +103,14 @@ const orderSchema = new Schema({
   cancelReason: String,
   assignedTo: { ...id('User'), index: true },
   duplicateOf: id('Order'),
+  courier: { ...id('User'), index: true },
+  delivery: { // latest report of the courier while the parcel is out
+    result: { type: String, enum: ['no_answer', 'postponed', 'refused'] },
+    date: Date,
+    attempts: { type: Number, default: 0 },
+  },
+  collected: Number, // cash the courier received
+  settlement: id('Settlement'), // set once that cash has been handed over
   stockState: { type: String, enum: ['none', 'reserved', 'out', 'returned'], default: 'none' },
   notes: [{ _id: false, text: String, by: id('User'), at: Date }],
   files: [{ id: Schema.Types.ObjectId, kind: { type: String, enum: ['logo', 'bat'] }, name: String, at: Date }],
@@ -110,6 +118,14 @@ const orderSchema = new Schema({
 }, { timestamps: true, optimisticConcurrency: true });
 orderSchema.index({ createdAt: -1 });
 export const Order = model('Order', orderSchema);
+
+// Cash handed over by a courier.
+export const Settlement = model('Settlement', new Schema({
+  courier: { ...id('User'), required: true },
+  amount: { type: Number, required: true },
+  orders: [id('Order')],
+  by: id('User'),
+}, { timestamps: true }));
 
 export const Counter = model('Counter', new Schema({ _id: String, seq: Number }));
 export const Settings = model('Settings', new Schema({

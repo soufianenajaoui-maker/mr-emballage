@@ -131,10 +131,13 @@ export async function changeStatus(orderId: string, change: Change, user: { _id:
     o.callbackAt = to === 'REPORTE' ? change.callbackAt : undefined;
     o.cancelReason = to === 'ANNULE' ? change.reason!.trim() : undefined;
     o.history.push({ status: to, by: user._id as any, at: new Date(), note: change.note || change.reason });
+    // A courier order marked delivered from the office still owes the cash.
+    if (to === 'LIVRE' && o.courier && o.collected == null) o.collected = o.paymentMethod === 'cod' ? o.total : 0;
+    if (to === 'RETOURNE' && !o.settlement) o.collected = undefined;
     await o.save({ session });
   });
   const saved = (await Order.findById(orderId))!;
-  notify('order:updated', { id: saved.id, status: saved.status }, [saved.assignedTo]);
+  notify('order:updated', { id: saved.id, status: saved.status }, [saved.assignedTo, saved.courier]);
   if (!CONFIRMATION.includes(saved.status as Status)) await checkLowStock(saved.items.map((i) => i.variant as any));
   return saved;
 }

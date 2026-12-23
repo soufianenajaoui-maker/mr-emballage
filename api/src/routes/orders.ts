@@ -55,6 +55,7 @@ ordersRouter.get('/', h(async (req, res) => {
     source: z.enum(SOURCES).optional(),
     city: z.string().trim().max(60).optional(),
     agent: z.string().length(24).optional(),
+    courier: z.string().length(24).optional(),
     from: z.coerce.date().optional(),
     to: z.coerce.date().optional(),
     page: z.coerce.number().int().min(1).default(1),
@@ -64,6 +65,7 @@ ordersRouter.get('/', h(async (req, res) => {
   if (q.source) filters.push({ source: q.source });
   if (q.city) filters.push({ 'customer.city': new RegExp(escape(q.city), 'i') });
   if (q.agent) filters.push({ assignedTo: q.agent });
+  if (q.courier) filters.push({ courier: q.courier });
   // Dates are calendar days in Morocco (UTC+1); `to` is inclusive.
   if (q.from) filters.push({ createdAt: { $gte: new Date(q.from.getTime() - 3600_000) } });
   if (q.to) filters.push({ createdAt: { $lt: new Date(q.to.getTime() + 23 * 3600_000) } });
@@ -204,7 +206,7 @@ ordersRouter.get('/:id', h(async (req, res) => {
   const o = await findVisible(req.params.id, req.user);
   await o.populate([
     { path: 'history.by', select: 'name' }, { path: 'notes.by', select: 'name' },
-    { path: 'assignedTo', select: 'name' }, { path: 'duplicateOf', select: 'number' },
+    { path: 'assignedTo', select: 'name' }, { path: 'courier', select: 'name' }, { path: 'duplicateOf', select: 'number' },
   ]);
   res.json(view(o, req.user));
 }));
