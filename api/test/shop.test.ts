@@ -6,6 +6,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 process.env.JWT_SECRET = 'test-only-secret-test-only-secret-123';
 const { createApp } = await import('../src/app.js');
+const { seedCategories } = await import('../src/services/seed.js');
 const { User, Product, Variant, Order, Settings } = await import('../src/models.js');
 
 let replset: MongoMemoryReplSet | undefined;
@@ -25,8 +26,9 @@ beforeAll(async () => {
   await mongoose.connect(uri, { dbName: 'mr_emballage_shop_test' });
   await mongoose.connection.dropDatabase();
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
+  await seedCategories();
   await User.create({ name: 'Admin', phone: '0600000001', role: 'admin', passwordHash: await bcrypt.hash('password123', 4) });
-  admin = (await request(app).post('/api/auth/login').send({ phone: '0600000001', password: 'password123' })).body.accessToken;
+  admin = (await request(app).post('/api/auth/login').send({ identifier: '0600000001', password: 'password123' })).body.accessToken;
   productId = (await Product.create({ name: 'Boîte pizza', category: 'Boîtes & cartons' })).id;
   variantId = (await Variant.create({ product: productId, sku: 'BP-33', cost: 1, onHand: 500, tiers: [{ qty: 100, unitPrice: 2 }] })).id;
   await Settings.create({ _id: 'main', feeCasa: 25, feeOther: 45 });

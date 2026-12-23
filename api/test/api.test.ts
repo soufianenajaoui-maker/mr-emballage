@@ -7,6 +7,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 process.env.JWT_SECRET = 'test-only-secret-test-only-secret-123';
 const { createApp } = await import('../src/app.js');
+const { seedCategories } = await import('../src/services/seed.js');
 const { User, Variant, Order, StockMovement } = await import('../src/models.js');
 
 let replset: MongoMemoryReplSet | undefined;
@@ -15,7 +16,7 @@ let admin: string, agent1: string, agent2: string, variantId: string;
 
 async function makeUser(name: string, phone: string, role: string) {
   await User.create({ name, phone, role, passwordHash: await bcrypt.hash('password123', 4) });
-  const res = await request(app).post('/api/auth/login').send({ phone, password: 'password123' });
+  const res = await request(app).post('/api/auth/login').send({ identifier: phone, password: 'password123' });
   return res.body.accessToken as string;
 }
 const as = (token: string) => ({
@@ -43,6 +44,7 @@ afterAll(async () => { await mongoose.connection.dropDatabase(); await mongoose.
 beforeEach(async () => {
   await mongoose.connection.dropDatabase();
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
+  await seedCategories();
   admin = await makeUser('Admin', '0600000001', 'admin');
   agent1 = await makeUser('Agent 1', '0600000002', 'agent');
   agent2 = await makeUser('Agent 2', '0600000003', 'agent');
@@ -65,7 +67,7 @@ describe('auth and roles', () => {
     for (const url of ['/api/users', '/api/stock/summary', '/api/audit']) await as(agent1).get(url).expect(403);
   });
   it('rotates refresh tokens', async () => {
-    const login = await request(app).post('/api/auth/login').send({ phone: '0600000001', password: 'password123' });
+    const login = await request(app).post('/api/auth/login').send({ identifier: '0600000001', password: 'password123' });
     const cookie = login.headers['set-cookie'];
     await request(app).post('/api/auth/refresh').set('Cookie', cookie).expect(200);
     await request(app).post('/api/auth/refresh').set('Cookie', cookie).expect(401);

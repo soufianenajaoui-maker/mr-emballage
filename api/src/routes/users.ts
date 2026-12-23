@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { User, Session, Settings, ROLES, SOURCES } from '../models.js';
+import { User, Session, Settings, Order, ROLES, SOURCES } from '../models.js';
 import { auth, h, HttpError } from '../http.js';
 import { normalizePhone } from '../domain/phone.js';
 import { audit } from '../services/audit.js';
@@ -19,6 +19,7 @@ const password = z.string().min(8, '8 caractères minimum').max(72);
 const fields = {
   name: z.string().trim().min(2),
   phone,
+  email: z.union([z.literal(''), z.string().trim().email('Email invalide')]),
   role: z.enum(ROLES),
   active: z.boolean(),
   allowedSources: z.array(z.enum(SOURCES)),
@@ -27,10 +28,23 @@ const fields = {
 
 usersRouter.get('/', h(async (_req, res) => { res.json(await User.find().sort({ active: -1, name: 1 })); }));
 
+// Confirmation performance of each agent.
+usersRouter.get('/stats', h(async (_req, res) => {
+  const rows = await Order.aggregate([
+    { $match: { assignedTo: { $ne: null } } },
+    { $group: {
+      _id: '$assignedTo',
+      assigned: { $sum: 1 },
+      confirmed: { $sum: { $cond: [{ $in: ['CONFIRME', '$history.status'] }, 1, 0] } },
+    } },
+  ]);
+  res.json(Object.fromEntries(rows.map((r) => [r._id, { assigned: r.assigned, confirmed: r.confirmed, rate: Math.round((r.confirmed / r.assigned) * 100) }])));
+}));
+
 usersRouter.post('/', h(async (req, res) => {
-  const body = z.object({ ...fields, password }).partial({ active: true, allowedSources: true, allowedProducts: true }).parse(req.body);
-  const { password: pw, ...rest } = body;
-  const user = await User.create({ ...rest, passwordHash: await bcrypt.hash(pw!, 12) });
+  const body = z.object({ ...fields, password }).partial({ email: true, active: true, allowedSources: true, allowedProducts: true }).parse(req.body);
+  const { password: pw, email, ...rest } = body;
+  const user = await User.create({ ...rest, ...(email ? { email } : {}), passwordHash: await bcrypt.hash(pw!, 12) });
   await audit(req.user._id, 'user.create', user.id, { name: user.name, role: user.role });
   res.status(201).json({ id: user.id });
 }));
@@ -40,7 +54,13 @@ usersRouter.patch('/:id', h(async (req, res) => {
   if (req.params.id === req.user._id && (body.active === false || (body.role && body.role !== 'admin'))) {
     throw new HttpError(400, 'Vous ne pouvez pas désactiver votre propre compte admin');
   }
-  const update = { ...body, ...(pw ? { passwordHash: await bcrypt.hash(pw, 12) } : {}) };
+  const { email, ...rest } = body;
+  const update = {
+    ...rest,
+    // An emptied address is removed, so the unique index ignores this account.
+    ...(email ? { email } : email === '' ? { $unset: { email: 1 } } : {}),
+    ...(pw ? { passwordHash: await bcrypt.hash(pw, 12), failedLogins: 0, $unset: { lockUntil: 1, ...(email === '' ? { email: 1 } : {}) } } : {}),
+  };
   const user = await User.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after' });
   if (!user) throw new HttpError(404, 'Compte introuvable');
   if (pw || body.active === false || body.role) {

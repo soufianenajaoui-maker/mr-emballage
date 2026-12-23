@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
-import { Badge, Error, useAction, useData } from '@/components/ui';
+import { Badge, Error, Field, useAction, useData } from '@/components/ui';
 import { api } from '@/lib/api';
-import { STATUS, dh, when } from '@/lib/labels';
+import { SOURCE, STATUS, dh, when } from '@/lib/labels';
 
 const AGENT_TABS = ['NOUVEAU', 'EN_CONFIRMATION', 'PAS_DE_REPONSE', 'REPORTE'];
 
@@ -14,8 +14,10 @@ export default function Orders() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState({ source: '', city: '', agent: '', from: '', to: '' });
+  const filter = (k: keyof typeof filters, v: string) => { setFilters({ ...filters, [k]: v }); setPage(1); };
   const [selected, setSelected] = useState<string[]>([]);
-  const query = new URLSearchParams({ page: String(page), ...(status && { status }), ...(search && { search }) });
+  const query = new URLSearchParams({ page: String(page), ...(status && { status }), ...(search && { search }), ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) });
   const { data, error, reload } = useData<any>(`/orders?${query}`);
   const { data: users } = useData<any[]>(admin ? '/users' : null);
   const action = useAction();
@@ -32,11 +34,25 @@ export default function Orders() {
     <>
       <div className="flex items-center gap-2">
         <h1 className="flex-1 text-xl font-bold">Commandes</h1>
-        {admin && <Link href="/orders/import" className="btn-light">Importer</Link>}
-        {admin && <Link href="/orders/new" className="btn">+ Nouvelle</Link>}
+        {admin && <Link href="/admin/orders/import" className="btn-light">Importer</Link>}
+        {admin && <Link href="/admin/orders/new" className="btn">+ Nouvelle</Link>}
       </div>
       <input className="input lg:max-w-md" type="search" placeholder="Nom, téléphone, ville, numéro…" value={search}
         onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-brand">Filtres{Object.values(filters).some(Boolean) && ' (actifs)'}</summary>
+        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-5">
+          <Field label="Du"><input type="date" className="input" value={filters.from} onChange={(e) => filter('from', e.target.value)} /></Field>
+          <Field label="Au"><input type="date" className="input" value={filters.to} onChange={(e) => filter('to', e.target.value)} /></Field>
+          <Field label="Ville"><input className="input" value={filters.city} onChange={(e) => filter('city', e.target.value)} /></Field>
+          <Field label="Source"><select className="input" value={filters.source} onChange={(e) => filter('source', e.target.value)}>
+            <option value="">Toutes</option>{Object.entries(SOURCE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select></Field>
+          {admin && <Field label="Agent"><select className="input" value={filters.agent} onChange={(e) => filter('agent', e.target.value)}>
+            <option value="">Tous</option>{users?.filter((u) => u.role === 'agent').map((u) => <option key={u._id} value={u._id}>{u.name}</option>)}
+          </select></Field>}
+        </div>
+      </details>
       <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         {['', ...tabs].map((s) => (
           <button key={s} onClick={() => { setStatus(s); setPage(1); }}
@@ -59,7 +75,7 @@ export default function Orders() {
             <input type="checkbox" className="mt-1 h-5 w-5 accent-[#0f5132]" aria-label={`Sélectionner ${o.number}`} checked={selected.includes(o._id)}
               onChange={() => toggle(o._id)} />
           )}
-          <Link href={`/orders/${o._id}`} className="min-w-0 flex-1 space-y-1">
+          <Link href={`/admin/orders/${o._id}`} className="min-w-0 flex-1 space-y-1">
             <div className="flex justify-between gap-2">
               <b className="truncate">{o.customer.name}</b><Badge status={o.status} attempts={o.attempts} />
             </div>
@@ -91,9 +107,9 @@ export default function Orders() {
                 <tr key={o._id} className="border-b last:border-0 hover:bg-stone-50">
                   {admin && <td className="p-3"><input type="checkbox" className="h-4 w-4 accent-[#0f5132]" aria-label={`Sélectionner ${o.number}`}
                     checked={selected.includes(o._id)} onChange={() => toggle(o._id)} /></td>}
-                  <td className="whitespace-nowrap p-3"><Link href={`/orders/${o._id}`} className="font-semibold text-brand underline">{o.number}</Link><br /><span className="text-xs text-stone-500">{when(o.createdAt)}</span></td>
+                  <td className="whitespace-nowrap p-3"><Link href={`/admin/orders/${o._id}`} className="font-semibold text-brand underline">{o.number}</Link><br /><span className="text-xs text-stone-500">{when(o.createdAt)}</span></td>
                   <td className="p-3">
-                    <Link href={`/orders/${o._id}`} className="font-medium">{o.customer.name}</Link>
+                    <Link href={`/admin/orders/${o._id}`} className="font-medium">{o.customer.name}</Link>
                     {o.duplicateOf && <p className="text-xs font-semibold text-rose-600">Doublon possible</p>}
                     {o.callbackAt && <p className="text-xs font-semibold text-orange-600">Rappel {when(o.callbackAt)}</p>}
                   </td>

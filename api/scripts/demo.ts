@@ -23,16 +23,19 @@ const password = randomBytes(5).toString('hex');
 Object.assign(process.env, {
   MONGODB_URI: replset.getUri('mr_demo'),
   JWT_SECRET: randomBytes(32).toString('hex'),
-  ADMIN_PHONE: phone,
-  ADMIN_PASSWORD: password,
   PORT: '4000',
+  DEMO: '1',
   WEB_ORIGIN: 'http://localhost:3000',
 });
 await import('../src/server.js');
 
 const { User, Product, Variant } = await import('../src/models.js');
 // A new password at every start, so nothing secret is written in the code.
-await User.updateOne({ phone }, { passwordHash: await bcrypt.hash(password, 10), active: true });
+await User.updateOne(
+  { phone },
+  { name: 'Admin', role: 'admin', active: true, passwordHash: await bcrypt.hash(password, 10), failedLogins: 0, $unset: { lockUntil: 1 } },
+  { upsert: true },
+);
 
 if (!await Product.exists({})) {
   const samples = [
@@ -42,7 +45,7 @@ if (!await Product.exists({})) {
     ['Scotch emballage', 'Protection & scotch', 'DEMO-SC', '48mm', 'Transparent', 5, [[6, 9], [36, 7.5]]],
   ] as const;
   for (const [name, category, sku, size, color, cost, tiers] of samples) {
-    const product = await Product.create({ name, category, description: 'Produit de démonstration.' });
+    const product = await Product.create({ name, category, description: 'Produit de démonstration.', slug: sku.toLowerCase() });
     await Variant.create({
       product: product._id, sku, size, color, cost, onHand: 2000, minStock: 200,
       tiers: tiers.map(([qty, unitPrice]) => ({ qty, unitPrice })),
@@ -56,7 +59,7 @@ const web = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '
 setTimeout(() => console.log(`
 ==============================================
   Site      : http://localhost:3000
-  Gestion   : http://localhost:3000/login
+  Gestion   : http://localhost:3000/admin/login
   Téléphone : ${phone}
   Mot de passe : ${password}
   Arrêter   : Ctrl + C

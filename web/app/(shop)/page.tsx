@@ -5,7 +5,8 @@ import { shopFetch, type ShopProduct } from '@/lib/shop';
 export default async function Catalogue({ searchParams }: { searchParams: Promise<{ categorie?: string; q?: string }> }) {
   const products = await shopFetch<ShopProduct[]>('/products');
   const { categorie, q = '' } = await searchParams;
-  const categories = [...new Set(products?.map((p) => p.category))];
+  const order = (await shopFetch<string[]>('/categories')) ?? [];
+  const categories = [...new Set(products?.map((p) => p.category))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const list = products?.filter((p) =>
     (!categorie || p.category === categorie) && p.name.toLowerCase().includes(q.toLowerCase()));
   const chip = (active: boolean) => `whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium ${active ? 'bg-brand text-white' : 'bg-white'}`;
@@ -30,9 +31,9 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       {list?.length === 0 && <p className="py-10 text-center text-stone-500">Aucun produit pour le moment.</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {list?.map((p) => (
-          <Link key={p.id} href={`/produit/${p.id}`} className="card !p-0 overflow-hidden transition hover:shadow-md">
-            {p.image
-              ? <img src={p.image} alt={p.name} className="aspect-square w-full object-cover" loading="lazy" />
+          <Link key={p.id} href={`/produit/${p.slug}`} className="card !p-0 overflow-hidden transition hover:shadow-md">
+            {p.images[0]
+              ? <img src={p.images[0]} alt={p.name} className="aspect-square w-full object-cover" loading="lazy" />
               : <div className="flex aspect-square items-center justify-center bg-brand-soft p-3 text-center text-sm text-brand">{p.category}</div>}
             <div className="p-3">
               <p className="font-semibold">{p.name}</p>

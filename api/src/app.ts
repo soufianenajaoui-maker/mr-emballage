@@ -6,7 +6,8 @@ import { config } from './config.js';
 import { errorHandler } from './http.js';
 import { authRouter } from './routes/auth.js';
 import { usersRouter, settingsRouter } from './routes/users.js';
-import { productsRouter, stockRouter, auditRouter } from './routes/catalog.js';
+import { stockRouter, auditRouter } from './routes/catalog.js';
+import { productsRouter, categoriesRouter } from './routes/products.js';
 import { ordersRouter } from './routes/orders.js';
 import { shopRouter } from './routes/shop.js';
 import { quotesRouter } from './routes/quotes.js';
@@ -22,6 +23,7 @@ export function createApp() {
   app.use('/api/users', usersRouter);
   app.use('/api/settings', settingsRouter);
   app.use('/api/products', productsRouter);
+  app.use('/api/categories', categoriesRouter);
   app.use('/api/stock', stockRouter);
   app.use('/api/audit', auditRouter);
   app.use('/api/orders', ordersRouter);

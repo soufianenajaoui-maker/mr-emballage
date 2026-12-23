@@ -11,6 +11,7 @@ import { normalizePhone } from '../domain/phone.js';
 import { createOrder, changeStatus, buildItems } from '../services/orders.js';
 import { notify } from '../services/realtime.js';
 import { audit } from '../services/audit.js';
+import { saveFile, sendFile, sniff } from '../services/files.js';
 
 const item = z.object({
   variantId: z.string().length(24),
@@ -23,6 +24,9 @@ const customer = z.object({
   city: z.string().trim().default(''),
   address: z.string().trim().default(''),
 });
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const upload10 = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
 export const ordersRouter = Router();
 ordersRouter.use(auth('admin', 'agent'));
@@ -47,12 +51,23 @@ ordersRouter.get('/', h(async (req, res) => {
   const q = z.object({
     status: z.enum(STATUSES).optional(),
     search: z.string().trim().max(60).optional(),
+    source: z.enum(SOURCES).optional(),
+    city: z.string().trim().max(60).optional(),
+    agent: z.string().length(24).optional(),
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
     page: z.coerce.number().int().min(1).default(1),
   }).parse(req.query);
   const filters: object[] = [scope(req.user)];
   if (q.status) filters.push({ status: q.status });
+  if (q.source) filters.push({ source: q.source });
+  if (q.city) filters.push({ 'customer.city': new RegExp(escape(q.city), 'i') });
+  if (q.agent) filters.push({ assignedTo: q.agent });
+  // Dates are calendar days in Morocco (UTC+1); `to` is inclusive.
+  if (q.from) filters.push({ createdAt: { $gte: new Date(q.from.getTime() - 3600_000) } });
+  if (q.to) filters.push({ createdAt: { $lt: new Date(q.to.getTime() + 23 * 3600_000) } });
   if (q.search) {
-    const rx = new RegExp(q.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const rx = new RegExp(escape(q.search), 'i');
     const phone = normalizePhone(q.search);
     filters.push({ $or: [{ number: rx }, { 'customer.name': rx }, { 'customer.phone': phone ?? rx }, { 'customer.city': rx }] });
   }
@@ -220,4 +235,24 @@ ordersRouter.post('/:id/notes', h(async (req, res) => {
   await o.save();
   notify('order:updated', { id: o.id }, [o.assignedTo]);
   res.status(201).json({ ok: true });
+}));
+
+// Logo of the customer and BAT (proof) attached to an order.
+ordersRouter.post('/:id/files', auth('admin'), upload10.single('file'), h(async (req, res) => {
+  const kind = z.enum(['logo', 'bat']).parse(req.body.kind);
+  const type = req.file && sniff(req.file.buffer);
+  if (!type || type === 'image/webp') throw new HttpError(400, 'Formats acceptés : PNG, JPG, PDF ou AI (10 Mo)');
+  const o = await findVisible(req.params.id, req.user);
+  const name = req.file!.originalname.replace(/[^\w.\-]+/g, '_').slice(-80);
+  o.files.push({ id: await saveFile(req.file!.buffer, name, type, kind), kind, name, at: new Date() });
+  await o.save();
+  await audit(req.user._id, 'order.file', o.id, { number: o.number, kind, name });
+  res.status(201).json({ ok: true });
+}));
+
+ordersRouter.get('/:id/files/:fileId', auth('admin'), h(async (req, res) => {
+  const o = await findVisible(req.params.id, req.user);
+  const file = o.files.find((f) => String(f.id) === req.params.fileId);
+  if (!file) throw new HttpError(404, 'Fichier introuvable');
+  await sendFile(res, req.params.fileId, file.kind!);
 }));

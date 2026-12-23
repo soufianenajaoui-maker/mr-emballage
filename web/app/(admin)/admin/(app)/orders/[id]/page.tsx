@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { LinesEditor, type Line } from '@/components/Lines';
 import { Badge, Error, Field, useAction, useData } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, download } from '@/lib/api';
 import { SOURCE, STATUS, dh, when } from '@/lib/labels';
 
 export default function OrderPage() {
@@ -30,7 +30,7 @@ export default function OrderPage() {
       const next = await api(`/orders/${id}/status`, { status, ...extra });
       setAsk(null); setValue('');
       // Once an agent closes an order it leaves their list.
-      if (!admin && !['EN_CONFIRMATION', 'PAS_DE_REPONSE', 'REPORTE'].includes(next.status)) router.replace('/orders');
+      if (!admin && !['EN_CONFIRMATION', 'PAS_DE_REPONSE', 'REPORTE'].includes(next.status)) router.replace('/admin/orders');
       else await reload();
     });
   };
@@ -38,12 +38,12 @@ export default function OrderPage() {
   return (
     <>
       <div className="flex items-center gap-2">
-        <Link href="/orders" className="btn-light !px-3">←</Link>
+        <Link href="/admin/orders" className="btn-light !px-3">←</Link>
         <h1 className="flex-1 text-lg font-bold">{o.number}</h1>
         <Badge status={o.status} attempts={o.attempts} />
       </div>
       {o.duplicateOf && (
-        <Link href={`/orders/${o.duplicateOf._id}`} className="block rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">
+        <Link href={`/admin/orders/${o.duplicateOf._id}`} className="block rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">
           Doublon possible de {o.duplicateOf.number} (même numéro sous 48 h)
         </Link>
       )}
@@ -126,6 +126,32 @@ export default function OrderPage() {
         </div>
       )}
 
+      {admin && (
+        <div className="card space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Fichiers</h2>
+            <Link href={`/admin/print/${o._id}`} className="text-sm font-semibold text-brand">Bon de livraison</Link>
+          </div>
+          {o.files.map((f: any) => (
+            <button key={f.id} className="block text-sm text-brand underline" onClick={() => run(() => download(`/orders/${id}/files/${f.id}`, f.name))}>
+              {f.kind === 'bat' ? 'BAT' : 'Logo'} — {f.name}
+            </button>
+          ))}
+          {(['logo', 'bat'] as const).map((kind) => (
+            <label key={kind} className="block text-sm text-stone-600">Ajouter {kind === 'bat' ? 'un BAT' : 'un logo'}
+              <input type="file" accept=".png,.jpg,.jpeg,.pdf,.ai" className="mt-1 block w-full" disabled={busy} onChange={(e) => {
+                const input = e.target;
+                const file = input.files?.[0];
+                if (!file) return;
+                const form = new FormData();
+                form.append('kind', kind);
+                form.append('file', file);
+                run(async () => { await api(`/orders/${id}/files`, form); input.value = ''; await reload(); });
+              }} />
+            </label>
+          ))}
+        </div>
+      )}
       {admin && (
         <div className="card">
           <Field label="Agent">

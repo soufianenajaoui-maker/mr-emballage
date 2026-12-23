@@ -11,8 +11,8 @@
 
 ## المرحلة 2: الموقع
 - `/` الكاتالوغ، `/produit/:id`، `/panier` (الخلاص عند الاستلام)، `/devis` (برفع اللوغو).
-- الداشبورد: `/login` ومن بعد `/orders`، وطلبيات الموقع كتدخل مباشرة.
-- بعد النشر: Stock → Fiches du site (الصور والوصف)، و Plus → Réglages du site (أثمنة التوصيل و WhatsApp).
+- الداشبورد: `/admin/login`، وطلبيات الموقع كتدخل مباشرة.
+- بعد النشر: Produits (الصور والوصف)، و Paramètres (أثمنة التوصيل و WhatsApp).
 - جرب رفع لوغو كبير (قريب من 10 Mo) بعد النشر، حيت كيدوز عبر Vercel.
 - مازال خاص: صفحات الشروط (CGV) وسياسة الخصوصية.
 
@@ -52,9 +52,16 @@ New → Web Service → هاد الـ repo.
 | Health Check Path | `/api/health` |
 
 Environment: `MONGODB_URI`، `JWT_SECRET` (32 حرف عشوائي ولا كثر)، `NODE_ENV=production`،
-`WEB_ORIGIN` (رابط Vercel بلا `/` فالآخر)، `ADMIN_NAME`، `ADMIN_PHONE`، `ADMIN_PASSWORD`.
+`WEB_ORIGIN` (رابط Vercel بلا `/` فالآخر).
+لـ "نسيت كلمة السر": `BREVO_API_KEY` و `MAIL_FROM` (إيميل مأكد فـ brevo.com).
 
-من بعد أول تشغيل مسح `ADMIN_PASSWORD`.
+### حساب الـ Admin الأول
+من الكمبيوتر ديالك: صاوب `api/.env` وحط فيه غير `MONGODB_URI` ديال Atlas
+(وزيد الـ IP ديالك فـ Network Access)، ومن بعد:
+
+    cd api && npm install && npm run create-admin
+
+كتكتب السمية والتيليفون والإيميل وكلمة السر (ما كتبانش).
 
 ### 3. Vercel (Web)
 New Project → هاد الـ repo → Root Directory: `web`.
@@ -68,8 +75,8 @@ Environment: `API_URL` و `NEXT_PUBLIC_SOCKET_URL` = رابط Render (بلا `/`
 - Render المجاني كينعس: أول طلب كيتعطل. للخدمة اليومية خاص plan مخلص.
 - الـ backup اليومي مازال ما تزادش (المرحلة 5).
 
-## كيفاش تجرب
-1. دخل بحساب admin → Équipe → صاوب agent.
-2. Stock → + Produit (مثلاً paliers `50:2,5 ; 500:2`) → ضغط على المنتوج → Entrée.
-3. Commandes → + Nouvelle.
-4. دخل بالـ agent من تيليفون آخر → Confirmer → شوف الستوك تحجز.
+## كيفاش تجرب لوحة الإدارة (`npm run demo`)
+1. Catalogue → Produits → + Produit: صور، variantes، paliers، Personnalisable.
+2. Voir le site: شوف المنتوج ودير طلبية.
+3. Commandes: Filtres، Confirmer، رفع لوغو/BAT، Bon de livraison.
+4. Équipe → + Compte (agent) ودخل بيه من نافذة خاصة.

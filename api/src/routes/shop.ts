@@ -3,7 +3,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { Product, Variant, Quote, Settings, Counter } from '../models.js';
+import { Product, Variant, Category, Quote, Settings, Counter } from '../models.js';
 import { h, HttpError } from '../http.js';
 import { normalizePhone } from '../domain/phone.js';
 import { shippingFeeFor } from '../domain/pricing.js';
@@ -31,9 +31,13 @@ const publicProduct = (p: any, variants: any[]) => ({
   name: p.name,
   category: p.category,
   description: p.description ?? '',
-  image: p.image ? `/api/shop/images/${p.image}` : null,
+  images: (p.images ?? []).map((i: unknown) => `/api/shop/images/${i}`),
+  slug: p.slug || String(p._id),
+  seoTitle: p.seoTitle ?? '',
+  seoDescription: p.seoDescription ?? '',
+  print: p.customizable ? { colorsMax: p.printColorsMax, clichePrice: p.clichePrice, productionDays: p.productionDays } : null,
   variants: variants.map((v) => ({
-    id: String(v._id), sku: v.sku, size: v.size, material: v.material, color: v.color,
+    id: String(v._id), sku: v.sku, size: v.size, material: v.material, color: v.color, packSize: v.packSize ?? 1,
     tiers: tiersOf(v).map((t: any) => ({ qty: t.qty, unitPrice: t.unitPrice })),
     inStock: v.onHand - v.reserved >= (tiersOf(v)[0]?.qty ?? 1),
   })),
@@ -53,8 +57,12 @@ async function shopSettings() {
 }
 
 shopRouter.get('/products', h(async (_req, res) => { res.json(await catalogue({})); }));
+shopRouter.get('/categories', h(async (_req, res) => {
+  res.json((await Category.find().sort({ position: 1, name: 1 })).map((c) => c.name));
+}));
 shopRouter.get('/products/:id', h(async (req, res) => {
-  const [product] = await catalogue({ _id: req.params.id });
+  const key = req.params.id;
+  const [product] = await catalogue(/^[a-f0-9]{24}$/.test(key) ? { _id: key } : { slug: key });
   if (!product) throw new HttpError(404, 'Produit introuvable');
   res.json(product);
 }));
@@ -82,6 +90,7 @@ shopRouter.post('/orders', global, perPhone, h(async (req, res) => {
     if (!v || !v.product.active) throw new HttpError(400, "Un article de votre panier n'est plus disponible");
     const min = tiersOf(v)[0]?.qty ?? 1;
     if (item.qty < min) throw new HttpError(400, `${v.product.name} : minimum ${min} pièces`);
+    if (item.qty % v.packSize) throw new HttpError(400, `${v.product.name} : vendu par paquets de ${v.packSize}`);
   }
 
   const fees = await shopSettings();

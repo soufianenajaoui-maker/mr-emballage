@@ -5,4 +5,7 @@ export default {
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${api}/api/:path*` }];
   },
+  async redirects() {
+    return [{ source: '/login', destination: '/admin/login', permanent: false }];
+  },
 };

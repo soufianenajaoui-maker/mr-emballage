@@ -12,7 +12,7 @@ export function AddToCart({ product }: { product: ShopProduct }) {
   const [qty, setQty] = useState(String(min));
   const [added, setAdded] = useState(false);
   const n = Number(qty);
-  const valid = Number.isInteger(n) && n >= min;
+  const valid = Number.isInteger(n) && n >= min && n % v.packSize === 0;
 
   return (
     <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); addToCart({ productId: product.id, variantId, qty: n }); setAdded(true); }}>
@@ -34,8 +34,8 @@ export function AddToCart({ product }: { product: ShopProduct }) {
         ))}
       </div>
       <label className="block space-y-1">
-        <span className="text-sm text-stone-600">Quantité (minimum {min})</span>
-        <input className="input" type="number" inputMode="numeric" min={min} required value={qty} onChange={(e) => { setQty(e.target.value); setAdded(false); }} />
+        <span className="text-sm text-stone-600">Quantité (minimum {min}{v.packSize > 1 && `, par paquets de ${v.packSize}`})</span>
+        <input className="input" type="number" inputMode="numeric" min={min} step={1} required value={qty} onChange={(e) => { setQty(e.target.value); setAdded(false); }} />
       </label>
       <p className="text-2xl font-bold">{valid ? dh(unitPrice(v.tiers, n) * n) : '—'}</p>
       <p className={`text-sm font-medium ${v.inStock ? 'text-emerald-700' : 'text-orange-600'}`}>{v.inStock ? 'En stock' : 'Sur commande'} · SKU {v.sku}</p>

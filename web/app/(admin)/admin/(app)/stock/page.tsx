@@ -5,7 +5,6 @@ import { variantLabel } from '@/components/Lines';
 import { Error, Field, useAction, useData } from '@/components/ui';
 import { api } from '@/lib/api';
 import { dh, when } from '@/lib/labels';
-import { parseTiers } from '@/lib/tiers';
 
 const TYPE: Record<string, string> = { IN: 'Entrée', RESERVE: 'Réservation', RELEASE: 'Libération', OUT: 'Sortie', RETURN: 'Retour', ADJUST: 'Correction', INVENTORY: 'Inventaire' };
 
@@ -22,8 +21,6 @@ export default function Stock() {
     <>
       <div className="flex items-center gap-2">
         <h1 className="flex-1 text-xl font-bold">Stock</h1>
-        <Link href="/stock/catalogue" className="btn-light">Fiches du site</Link>
-        <Link href="/stock/new" className="btn">+ Produit</Link>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:max-w-xl">
         <div className="card"><p className="text-sm text-stone-500">Valeur du stock</p><p className="text-lg font-bold">{summary ? dh(summary.value) : '…'}</p></div>
@@ -52,10 +49,6 @@ export default function Stock() {
 
 function Panel({ v, onDone }: { v: any; onDone: () => void }) {
   const [move, setMove] = useState({ type: 'IN', qty: '', reason: '' });
-  const [settings, setSettings] = useState({
-    cost: String(v.cost), minStock: String(v.minStock),
-    tiers: v.tiers.map((t: any) => `${t.qty}:${t.unitPrice}`).join(' ; '),
-  });
   const { data: history, reload } = useData<any[]>(`/stock/movements/${v._id}`);
   const { busy, error, run } = useAction();
   const done = () => { reload(); onDone(); };
@@ -77,21 +70,7 @@ function Panel({ v, onDone }: { v: any; onDone: () => void }) {
         <input className="input" placeholder={move.type === 'IN' ? 'Référence (facultatif)' : 'Motif (obligatoire)'} required={move.type !== 'IN'} value={move.reason} onChange={(e) => setMove({ ...move, reason: e.target.value })} />
         <button className="btn w-full" disabled={busy}>Valider le mouvement</button>
       </form>
-      <details open={typeof window !== 'undefined' && window.innerWidth >= 1024}>
-        <summary className="cursor-pointer text-sm font-semibold text-brand">Prix, coût et seuil</summary>
-        <form className="mt-2 space-y-2" onSubmit={(e) => {
-          e.preventDefault();
-          run(async () => {
-            await api(`/products/variants/${v._id}`, { cost: Number(settings.cost), minStock: Number(settings.minStock), tiers: parseTiers(settings.tiers) }, 'PATCH');
-            done();
-          });
-        }}>
-          <Field label="Coût unitaire (DH)"><input className="input" type="number" step="any" min={0} value={settings.cost} onChange={(e) => setSettings({ ...settings, cost: e.target.value })} /></Field>
-          <Field label="Seuil d'alerte"><input className="input" type="number" min={0} value={settings.minStock} onChange={(e) => setSettings({ ...settings, minStock: e.target.value })} /></Field>
-          <Field label="Paliers (quantité:prix ; …)"><input className="input" value={settings.tiers} onChange={(e) => setSettings({ ...settings, tiers: e.target.value })} /></Field>
-          <button className="btn-light w-full" disabled={busy}>Enregistrer</button>
-        </form>
-      </details>
+      <Link href={`/admin/products/${v.product._id}`} className="btn-light">Prix, coût et seuil : ouvrir la fiche produit</Link>
       <Error text={error} />
       <div className="space-y-1">
         {history?.slice(0, 15).map((m) => (

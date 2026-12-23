@@ -36,7 +36,7 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   let res = await send();
   if (res.status === 401 && path !== '/auth/login') {
     if (await refresh()) res = await send();
-    else window.location.assign('/login');
+    else window.location.assign('/admin/login');
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? 'Serveur indisponible');

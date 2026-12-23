@@ -15,4 +15,6 @@ export const config = {
   port: Number(process.env.PORT ?? 4000),
   webOrigin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
   isProd: process.env.NODE_ENV === 'production',
+  get brevoKey() { return process.env.BREVO_API_KEY ?? ''; },
+  get mailFrom() { return process.env.MAIL_FROM ?? ''; },
 };

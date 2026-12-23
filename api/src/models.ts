@@ -8,7 +8,12 @@ export const SOURCES = ['manuel', 'whatsapp', 'excel', 'site'] as const;
 export const User = model('User', new Schema({
   name: { type: String, required: true, trim: true },
   phone: { type: String, required: true, unique: true },
+  email: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
   passwordHash: { type: String, required: true, select: false },
+  failedLogins: { type: Number, default: 0, select: false },
+  lockUntil: { type: Date, select: false },
+  resetHash: { type: String, select: false },
+  resetExpires: { type: Date, select: false },
   role: { type: String, enum: ROLES, required: true },
   active: { type: Boolean, default: true },
   lastLoginAt: Date,
@@ -30,8 +35,20 @@ export const Product = model('Product', new Schema({
   category: { type: String, required: true, trim: true },
   active: { type: Boolean, default: true },
   description: { type: String, default: '' },
-  image: Schema.Types.ObjectId,
+  images: [Schema.Types.ObjectId], // first one is the cover
+  slug: { type: String, unique: true, sparse: true },
+  seoTitle: { type: String, default: '' },
+  seoDescription: { type: String, default: '' },
+  customizable: { type: Boolean, default: false },
+  printColorsMax: { type: Number, default: 2 },
+  clichePrice: { type: Number, default: 0 },
+  productionDays: { type: Number, default: 0 },
 }, { timestamps: true }));
+
+export const Category = model('Category', new Schema({
+  name: { type: String, required: true, unique: true, trim: true },
+  position: { type: Number, default: 0 },
+}));
 
 export const Variant = model('Variant', new Schema({
   product: { ...id('Product'), required: true, index: true },
@@ -39,6 +56,7 @@ export const Variant = model('Variant', new Schema({
   size: { type: String, default: '' },
   material: { type: String, default: '' },
   color: { type: String, default: '' },
+  packSize: { type: Number, default: 1, min: 1 }, // pieces per pack; quantities are multiples of it
   cost: { type: Number, default: 0, min: 0 },
   tiers: [{ _id: false, qty: { type: Number, min: 1 }, unitPrice: { type: Number, min: 0 } }],
   onHand: { type: Number, default: 0 },
@@ -87,6 +105,7 @@ const orderSchema = new Schema({
   duplicateOf: id('Order'),
   stockState: { type: String, enum: ['none', 'reserved', 'out', 'returned'], default: 'none' },
   notes: [{ _id: false, text: String, by: id('User'), at: Date }],
+  files: [{ id: Schema.Types.ObjectId, kind: { type: String, enum: ['logo', 'bat'] }, name: String, at: Date }],
   history: [{ _id: false, status: String, by: id('User'), at: Date, note: String }],
 }, { timestamps: true, optimisticConcurrency: true });
 orderSchema.index({ createdAt: -1 });

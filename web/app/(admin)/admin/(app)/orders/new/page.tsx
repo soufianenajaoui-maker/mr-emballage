@@ -30,7 +30,7 @@ export default function NewOrder() {
           customer: { name: f.name, phone: f.phone, city: f.city, address: f.address },
           shippingFee: Number(f.shippingFee), discount: Number(f.discount), items: lines,
         });
-        router.replace(`/orders/${o._id}`);
+        router.replace(`/admin/orders/${o._id}`);
       });
     }}>
       <h1 className="text-xl font-bold">Nouvelle commande</h1>

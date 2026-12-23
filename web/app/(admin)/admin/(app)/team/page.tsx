@@ -4,10 +4,11 @@ import { Error, Field, useAction, useData } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ROLE, SOURCE, when } from '@/lib/labels';
 
-const blank = { _id: '', name: '', phone: '', password: '', role: 'agent', active: true, allowedSources: [] as string[], allowedProducts: [] as string[] };
+const blank = { _id: '', name: '', phone: '', email: '', password: '', role: 'agent', active: true, allowedSources: [] as string[], allowedProducts: [] as string[] };
 
 export default function Team() {
   const { data: users, error, reload } = useData<any[]>('/users');
+  const { data: stats } = useData<any>('/users/stats');
   const { data: products } = useData<any[]>('/products');
   const { data: settings, reload: reloadSettings } = useData<any>('/settings');
   const [form, setForm] = useState<typeof blank | null>(null);
@@ -34,8 +35,8 @@ export default function Team() {
         <form className="card space-y-3 lg:max-w-2xl" onSubmit={(e) => {
           e.preventDefault();
           action.run(async () => {
-            const { _id, password, name, phone, role, active, allowedSources, allowedProducts } = form;
-            const body = { name, phone, role, active, allowedSources, allowedProducts };
+            const { _id, password, name, phone, email, role, active, allowedSources, allowedProducts } = form;
+            const body = { name, phone, email, role, active, allowedSources, allowedProducts };
             const data = { ...body, ...(password ? { password } : {}) };
             await api(_id ? `/users/${_id}` : '/users', data, _id ? 'PATCH' : 'POST');
             setForm(null); await reload();
@@ -43,6 +44,7 @@ export default function Team() {
         }}>
           <Field label="Nom"><input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Field label="Téléphone"><input className="input" type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+          <Field label="Email (pour le mot de passe oublié)"><input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
           <Field label={form._id ? 'Nouveau mot de passe (facultatif)' : 'Mot de passe (8 caractères min.)'}>
             <input className="input" type="password" autoComplete="new-password" minLength={8} required={!form._id} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </Field>
@@ -75,6 +77,9 @@ export default function Team() {
         <button key={u._id} className="card w-full text-left" onClick={() => { setForm({ ...blank, ...u, password: '' }); window.scrollTo(0, 0); }}>
           <p className="flex justify-between"><b>{u.name}</b><span className={u.active ? 'text-sm text-emerald-700' : 'text-sm text-rose-600'}>{u.active ? 'Actif' : 'Désactivé'}</span></p>
           <p className="text-sm text-stone-600">{u.phone} · {ROLE[u.role]}</p>
+          {u.role === 'agent' && stats && (
+            <p className="text-sm">Confirmées : <b>{stats[u._id]?.confirmed ?? 0}</b> / {stats[u._id]?.assigned ?? 0} · {stats[u._id]?.rate ?? 0} %</p>
+          )}
           <p className="text-xs text-stone-400">Dernière connexion : {u.lastLoginAt ? when(u.lastLoginAt) : 'jamais'}</p>
         </button>
       ))}

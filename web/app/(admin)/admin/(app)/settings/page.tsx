@@ -5,7 +5,7 @@ import { useData } from '@/components/ui';
 import { api, setSession } from '@/lib/api';
 import { ROLE, when } from '@/lib/labels';
 
-export default function More() {
+export default function Settings() {
   const { user, setUser } = useAuth();
   const { data: log } = useData<any[]>(user!.role === 'admin' ? '/audit' : null);
   return (
