@@ -11,6 +11,7 @@ import { productsRouter, categoriesRouter } from './routes/products.js';
 import { ordersRouter } from './routes/orders.js';
 import { shopRouter } from './routes/shop.js';
 import { quotesRouter } from './routes/quotes.js';
+import { dashboardRouter } from './routes/dashboard.js';
 
 export function createApp() {
   const app = express();
@@ -19,6 +20,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
   app.use('/api/shop', shopRouter);
   app.use('/api/quotes', quotesRouter);
+  app.use('/api/dashboard', dashboardRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/settings', settingsRouter);

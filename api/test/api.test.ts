@@ -189,4 +189,15 @@ describe('orders', () => {
     expect(String(moved.assignedTo)).not.toBe(o.assignedTo);
     expect(moved.assignedTo).toBeTruthy();
   });
+
+  it('gives the dashboard and the export to the admin only', async () => {
+    await newOrder('0611111111');
+    const day = new Date().toISOString().slice(0, 10);
+    const query = `from=${day.slice(0, 8)}01&to=${day.slice(0, 8)}28`;
+    await as(agent1).get(`/api/dashboard?${query}`).expect(403);
+    await as(admin).get('/api/dashboard?from=2020-01-01&to=2027-01-01').expect(400);
+    const res = await as(admin).get(`/api/dashboard?from=2000-01-01&to=2000-02-01`).expect(200);
+    expect(res.body.pipeline.toConfirm).toBe(1);
+    await as(admin).get(`/api/dashboard/export?${query}`).expect(200).expect('content-disposition', /xlsx/);
+  });
 });

@@ -37,7 +37,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const admin = user.role === 'admin';
   const sections: [string, [string, string][]][] = [
-    ['Ventes', ['admin', 'agent'].includes(user.role) ? [['/admin/confirmation', 'Confirmation'], ['/admin/orders', 'Commandes'], ...(admin ? [['/admin/quotes', 'Devis'] as [string, string]] : [])] : []],
+    ['Ventes', ['admin', 'agent'].includes(user.role) ? [...(admin ? [['/admin/dashboard', 'Dashboard'] as [string, string]] : []), ['/admin/confirmation', 'Confirmation'], ['/admin/orders', 'Commandes'], ...(admin ? [['/admin/quotes', 'Devis'] as [string, string]] : [])] : []],
     ['Catalogue', admin ? [['/admin/products', 'Produits'], ['/admin/stock', 'Stock'], ['/admin/categories', 'Catégories']] : []],
     ['Équipe', admin ? [['/admin/team', 'Membres']] : []],
     ['Compte', [['/admin/settings', admin ? 'Paramètres' : 'Mon compte']]],
