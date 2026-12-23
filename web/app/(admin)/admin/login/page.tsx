@@ -20,6 +20,7 @@ export default function Login() {
         e.preventDefault();
         run(async () => setUser(setSession(await api('/auth/login', { identifier, password }))));
       }}>
+        <img src="/logo.png" alt="" className="mx-auto h-24 w-24" />
         <h1 className="text-center text-2xl font-bold text-brand">MR Emballage</h1>
         <Field label="Email ou téléphone"><input className="input" autoComplete="username" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} /></Field>
         <Field label="Mot de passe"><input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>

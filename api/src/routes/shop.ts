@@ -33,6 +33,7 @@ const publicProduct = (p: any, variants: any[]) => ({
   description: p.description ?? '',
   images: (p.images ?? []).map((i: unknown) => `/api/shop/images/${i}`),
   slug: p.slug || String(p._id),
+  isNew: Date.now() - new Date(p.createdAt).getTime() < 30 * 86_400_000,
   seoTitle: p.seoTitle ?? '',
   seoDescription: p.seoDescription ?? '',
   print: p.customizable ? { colorsMax: p.printColorsMax, clichePrice: p.clichePrice, productionDays: p.productionDays } : null,

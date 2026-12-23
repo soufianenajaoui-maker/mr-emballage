@@ -49,11 +49,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {toast && <div role="status" className="fixed inset-x-4 top-4 z-40 mx-auto max-w-md rounded-xl bg-stone-900 p-3 text-center text-white shadow-lg">{toast}</div>}
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b bg-white p-3 lg:hidden">
         <button className="btn-light !px-3 !py-1.5" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(true)}>☰</button>
-        <b className="text-brand">MR Emballage</b>
+        <img src="/logo.png" alt="" className="h-9 w-9" /><b className="text-brand">MR Emballage</b>
       </header>
       {open && <button className="fixed inset-0 z-20 bg-black/40 lg:hidden" aria-label="Fermer le menu" onClick={() => setOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-30 w-60 overflow-y-auto border-r bg-white p-3 transition-transform lg:translate-x-0 print:hidden ${open ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'}`}>
-        <p className="p-2 text-lg font-bold text-brand">MR Emballage</p>
+        <p className="flex items-center gap-2 p-2 text-lg font-bold text-brand"><img src="/logo.png" alt="" className="h-10 w-10" />MR Emballage</p>
         <nav className="space-y-4 pt-2">
           {sections.filter(([, links]) => links.length).map(([title, links]) => (
             <div key={title}>

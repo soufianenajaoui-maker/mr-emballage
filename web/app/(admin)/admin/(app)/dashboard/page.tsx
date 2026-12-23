@@ -103,7 +103,7 @@ function DailyChart({ days }: { days: { day: string; orders: number }[] }) {
         {days.map((d, i) => (
           <button key={d.day} type="button" aria-label={`${shortDay(d.day)} : ${d.orders} commandes`} className="flex min-w-0 flex-1 items-end justify-center"
             onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}>
-            <span className={`w-full max-w-6 rounded-t ${active === i ? 'bg-emerald-600' : 'bg-brand'}`} style={{ height: `${(d.orders / max) * 100}%` }} />
+            <span className={`w-full max-w-6 rounded-t ${active === i ? 'bg-brand-bright' : 'bg-brand'}`} style={{ height: `${(d.orders / max) * 100}%` }} />
           </button>
         ))}
       </div>

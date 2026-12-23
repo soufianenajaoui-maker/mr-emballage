@@ -20,7 +20,7 @@ export default function DeliveryNote() {
         <button className="btn" onClick={() => window.print()}>Imprimer</button>
       </div>
       <header className="flex justify-between border-b pb-3">
-        <b className="text-xl">MR Emballage</b>
+        <div className="flex items-center gap-3"><img src="/logo.png" alt="" className="h-16 w-16" /><b className="text-xl">MR Emballage</b></div>
         <div className="text-right"><b>Bon de livraison</b><br />{o.number}<br />{new Date(o.createdAt).toLocaleDateString('fr-MA')}</div>
       </header>
       <section><b>{o.customer.name}</b><br />{o.customer.phone}<br />{[o.customer.address, o.customer.city].filter(Boolean).join(', ')}</section>

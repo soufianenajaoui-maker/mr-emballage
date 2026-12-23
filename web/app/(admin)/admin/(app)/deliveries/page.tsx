@@ -23,7 +23,7 @@ export default function Deliveries() {
 
   const row = (o: any, extra?: React.ReactNode) => (
     <div key={o._id} className="flex items-center gap-3 border-b py-2 last:border-0">
-      <input type="checkbox" className="h-5 w-5 accent-[#0f5132]" aria-label={`Sélectionner ${o.number}`} checked={selected.includes(o._id)} onChange={() => toggle(o._id)} />
+      <input type="checkbox" className="h-5 w-5 accent-brand" aria-label={`Sélectionner ${o.number}`} checked={selected.includes(o._id)} onChange={() => toggle(o._id)} />
       <Link href={`/admin/orders/${o._id}`} className="min-w-0 flex-1 text-sm">
         <p className="truncate"><b>{o.customer.name}</b> · {o.customer.city || '—'}</p>
         <p className="truncate text-stone-500">{o.number} · {o.customer.address || 'sans adresse'} · {dh(o.total)}</p>

@@ -75,7 +75,7 @@ export default function Orders() {
       {data?.orders.map((o: any) => (
         <div key={o._id} className="card flex gap-3 lg:hidden">
           {admin && (
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-[#0f5132]" aria-label={`Sélectionner ${o.number}`} checked={selected.includes(o._id)}
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-brand" aria-label={`Sélectionner ${o.number}`} checked={selected.includes(o._id)}
               onChange={() => toggle(o._id)} />
           )}
           <Link href={`/admin/orders/${o._id}`} className="min-w-0 flex-1 space-y-1">
@@ -99,7 +99,7 @@ export default function Orders() {
           <table className="w-full text-sm">
             <thead className="border-b text-left text-stone-500">
               <tr>
-                {admin && <th className="w-10 p-3"><input type="checkbox" className="h-4 w-4 accent-[#0f5132]" aria-label="Tout sélectionner"
+                {admin && <th className="w-10 p-3"><input type="checkbox" className="h-4 w-4 accent-brand" aria-label="Tout sélectionner"
                   checked={data.orders.every((o: any) => selected.includes(o._id))}
                   onChange={(e) => setSelected(e.target.checked ? data.orders.map((o: any) => o._id) : [])} /></th>}
                 {['Commande', 'Client', 'Téléphone', 'Ville', 'Articles', 'Total', 'Statut', ...(admin ? ['Agent'] : [])].map((t) => <th key={t} className="p-3 font-medium">{t}</th>)}
@@ -108,7 +108,7 @@ export default function Orders() {
             <tbody>
               {data.orders.map((o: any) => (
                 <tr key={o._id} className="border-b last:border-0 hover:bg-stone-50">
-                  {admin && <td className="p-3"><input type="checkbox" className="h-4 w-4 accent-[#0f5132]" aria-label={`Sélectionner ${o.number}`}
+                  {admin && <td className="p-3"><input type="checkbox" className="h-4 w-4 accent-brand" aria-label={`Sélectionner ${o.number}`}
                     checked={selected.includes(o._id)} onChange={() => toggle(o._id)} /></td>}
                   <td className="whitespace-nowrap p-3"><Link href={`/admin/orders/${o._id}`} className="font-semibold text-brand underline">{o.number}</Link><br /><span className="text-xs text-stone-500">{when(o.createdAt)}</span></td>
                   <td className="p-3">

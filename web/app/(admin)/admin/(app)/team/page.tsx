@@ -26,7 +26,7 @@ export default function Team() {
       {settings && (
         <label className="card flex items-center justify-between">
           <span>Affectation automatique des commandes</span>
-          <input type="checkbox" className="h-5 w-5 accent-[#0f5132]" checked={settings.autoAssign}
+          <input type="checkbox" className="h-5 w-5 accent-brand" checked={settings.autoAssign}
             onChange={(e) => action.run(async () => { await api('/settings', { autoAssign: e.target.checked }, 'PUT'); await reloadSettings(); })} />
         </label>
       )}
