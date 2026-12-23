@@ -10,6 +10,8 @@ if (process.env.NODE_ENV === 'production') throw new Error('The demo must not ru
 
 const dbPath = fileURLToPath(new URL('../../.demo-data', import.meta.url));
 mkdirSync(dbPath, { recursive: true });
+// MongoDB 8 does not start on Windows 10; 7.0 does.
+if (process.platform === 'win32') process.env.MONGOMS_VERSION ??= '7.0.24';
 console.log('Démarrage… (le premier lancement télécharge MongoDB, quelques minutes)');
 const replset = await MongoMemoryReplSet.create({
   replSet: { count: 1, storageEngine: 'wiredTiger' },
